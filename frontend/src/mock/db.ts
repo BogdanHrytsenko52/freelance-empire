@@ -83,6 +83,7 @@ export function addContract(d: MockDB, tpl: ContractTemplate): Contract {
     status: 'available',
     created_at: nowIso(),
     accepted_at: null,
+    duration_days: window,
   }
   d.contracts.push(c)
   d.plans[id] = { window, tasks: tpl.plan }
@@ -113,7 +114,7 @@ function seed(): MockDB {
   return d
 }
 
-const KEY = 'fe_mock_db_v1'
+const KEY = 'fe_mock_db_v2'
 let db: MockDB | null = null
 
 export function getDB(): MockDB {

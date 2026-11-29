@@ -3,7 +3,7 @@ import type { EventKind, Specialization } from '../types'
 export interface TaskPlan {
   title: string
   spec: Specialization
-  work: number // людино-дні для Middle (продуктивність 1.0)
+  work: number
 }
 
 export interface ContractTemplate {
@@ -110,7 +110,7 @@ export const CONTRACT_TEMPLATES: ContractTemplate[] = [
 ]
 
 export interface EventEffectDef {
-  balance?: number // у гривнях
+  balance?: number
   reputation?: number
   urgentContract?: boolean
 }

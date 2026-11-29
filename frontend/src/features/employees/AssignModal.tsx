@@ -5,6 +5,7 @@ import Modal from '../../components/Modal'
 import { ErrorState } from '../../components/PageState'
 import Select from '../../components/Select'
 import { useToast } from '../../components/Toast'
+import { SPECIALIZATION_LABELS } from '../../constants/labels'
 import { toApiError } from '../../api/client'
 import { useResource } from '../../hooks/useResource'
 import type { Employee } from '../../types'
@@ -22,7 +23,7 @@ export default function AssignModal({ employee, onClose }: { employee: Employee;
     .flatMap((p) =>
       p.tasks
         .filter((t) => t.status !== 'done' && !t.assignee_ids.includes(employee.id))
-        .map((t) => ({ value: `${p.id}:${t.id}`, label: `${p.contract.title} — ${t.title}` })),
+        .map((t) => ({ value: `${p.id}:${t.id}`, label: `${p.contract.title} — ${t.title} (${SPECIALIZATION_LABELS[t.required_specialization]})` })),
     )
 
   async function submit() {

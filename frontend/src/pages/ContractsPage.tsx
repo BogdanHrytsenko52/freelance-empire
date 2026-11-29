@@ -11,7 +11,7 @@ import { acceptContract, getContracts } from '../features/contracts/contractsApi
 import { getGameState } from '../features/game/gameApi'
 import { useResource } from '../hooks/useResource'
 import type { Contract } from '../types'
-import { describeDeadline, difficultyStars } from '../utils/format'
+import { contractTerm, difficultyStars } from '../utils/format'
 import { formatMoney } from '../utils/money'
 
 type Filter = 'all' | 'open' | 'mine'
@@ -90,7 +90,7 @@ export default function ContractsPage() {
             <dl className="grid grid-cols-2 gap-y-1">
               <dt className="text-muted">Клієнт</dt><dd>{viewing.client.name}</dd>
               <dt className="text-muted">Бюджет</dt><dd>{formatMoney(viewing.budget)}</dd>
-              <dt className="text-muted">Дедлайн</dt><dd>{describeDeadline(viewing.deadline, today)}</dd>
+              <dt className="text-muted">Термін</dt><dd>{contractTerm(viewing, today)}</dd>
               <dt className="text-muted">Складність</dt><dd>{difficultyStars(viewing.difficulty)}</dd>
             </dl>
           </div>

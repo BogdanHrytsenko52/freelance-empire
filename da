@@ -1,0 +1,49 @@
+[35mfrontend/src/api/client.test.ts[m[36m:[m[32m5[m[36m:[mconst [1;31maxios[mErr = (status?: number, data?: unknown) => ({
+[35mfrontend/src/api/client.test.ts[m[36m:[m[32m13[m[36m:[m    expect(toApiError([1;31maxios[mErr(400, { detail: 'Погано' })).message).toBe('Погано')
+[35mfrontend/src/api/client.test.ts[m[36m:[m[32m16[m[36m:[m    expect(toApiError([1;31maxios[mErr(400, { non_field_errors: ['Невірно'] })).message).toBe('Невірно')
+[35mfrontend/src/api/client.test.ts[m[36m:[m[32m19[m[36m:[m    expect(toApiError([1;31maxios[mErr(429, { detail: 'Request was throttled' })).message).toMatch(/Забагато запитів/)
+[35mfrontend/src/api/client.test.ts[m[36m:[m[32m22[m[36m:[m    expect(toApiError([1;31maxios[mErr()).message).toMatch(/Сервер недоступний/)
+[35mfrontend/src/api/client.test.ts[m[36m:[m[32m28[m[36m:[m    const once = toApiError([1;31maxios[mErr(400, { detail: 'Спеціалізація не підходить' }))
+[35mfrontend/src/api/client.ts[m[36m:[m[32m1[m[36m:[mimport [1;31maxios[m, { AxiosError, InternalAxiosRequestConfig } from '[1;31maxios[m'
+[35mfrontend/src/api/client.ts[m[36m:[m[32m13[m[36m:[mexport const api = [1;31maxios[m.create({ baseURL: API_URL })
+[35mfrontend/src/api/client.ts[m[36m:[m[32m29[m[36m:[m  const { data } = await [1;31maxios[m.post(`${API_URL}${ENDPOINTS.auth.refresh}`, { refresh })
+[35mfrontend/src/api/client.ts[m[36m:[m[32m71[m[36m:[m  if ([1;31maxios[m.isAxiosError(error)) {
+[35mfrontend/src/constants/labels.ts[m[36m:[m[32m43[m[36m:[m  [1;31mplayer[m: 'Гравець',
+[35mfrontend/src/features/auth/LoginForm.test.tsx[m[36m:[m[32m29[m[36m:[m    [1;31mlocalStorage[m.clear()
+[35mfrontend/src/features/auth/LoginForm.test.tsx[m[36m:[m[32m44[m[36m:[m    await user.type(screen.getByLabelText('Імʼя користувача'), '[1;31mplayer[m_1')
+[35mfrontend/src/features/auth/LoginForm.test.tsx[m[36m:[m[32m48[m[36m:[m    expect([1;31mlocalStorage[m.getItem('fe_access_token')).toBe('acc')
+[35mfrontend/src/features/auth/LoginForm.test.tsx[m[36m:[m[32m49[m[36m:[m    expect([1;31mlocalStorage[m.getItem('fe_refresh_token')).toBe('ref')
+[35mfrontend/src/features/auth/LoginForm.test.tsx[m[36m:[m[32m55[m[36m:[m    await user.type(screen.getByLabelText('Імʼя користувача'), '[1;31mplayer[m_1')
+[35mfrontend/src/features/auth/LoginForm.test.tsx[m[36m:[m[32m59[m[36m:[m    expect([1;31mlocalStorage[m.getItem('fe_access_token')).toBeNull()
+[35mfrontend/src/features/auth/RegisterForm.test.tsx[m[36m:[m[32m26[m[36m:[m  await user.type(screen.getByLabelText('Імʼя користувача'), '[1;31mplayer[m_1')
+[35mfrontend/src/features/auth/RegisterForm.test.tsx[m[36m:[m[32m37[m[36m:[m    [1;31mlocalStorage[m.clear()
+[35mfrontend/src/features/auth/RegisterForm.test.tsx[m[36m:[m[32m54[m[36m:[m    expect(authApi.registerRequest).toHaveBeenCalledWith({ username: '[1;31mplayer[m_1', email: 'a@b.co', password: 'secret123', password_confirm: 'secret123' })
+[35mfrontend/src/features/auth/validation.test.ts[m[36m:[m[32m12[m[36m:[m    expect(validateLogin({ username: '[1;31mplayer[m_1', password: 'x' })).toEqual({})
+[35mfrontend/src/features/auth/validation.test.ts[m[36m:[m[32m17[m[36m:[m  const ok = { username: '[1;31mplayer[m_1', email: 'a@b.co', password: 'secret123', confirm: 'secret123' }
+[35mfrontend/src/features/company/companyApi.ts[m[36m:[m[32m16[m[36m:[m// Через PATCH дозволено змінювати лише назву: [1;31mbalance[m, reputation і level сервер не приймає.
+[35mfrontend/src/features/leaderboard/leaderboardApi.ts[m[36m:[m[32m5[m[36m:[mexport type LeaderboardOrdering = 'reputation' | '[1;31mbalance[m' | 'completed_contracts'
+[35mfrontend/src/mock/adapter.ts[m[36m:[m[32m1[m[36m:[mimport [1;31maxios[m, { AxiosError } from '[1;31maxios[m'
+[35mfrontend/src/mock/adapter.ts[m[36m:[m[32m2[m[36m:[mimport type { AxiosAdapter } from '[1;31maxios[m'
+[35mfrontend/src/mock/adapter.ts[m[36m:[m[32m65[m[36m:[m  d.user = { id: nextId(d), username: body.username, email: body.email, role: '[1;31mplayer[m', date_joined: nowIso(), is_active: true }
+[35mfrontend/src/mock/adapter.ts[m[36m:[m[32m89[m[36m:[m  db.company = { id: 1, name, [1;31mbalance[m: '100000.00', reputation: 10, level: 1, completed_contracts: 0, created_at: nowIso() }
+[35mfrontend/src/mock/adapter.ts[m[36m:[m[32m98[m[36m:[m    company.name = name // [1;31mbalance[m, reputation і level ігноруються
+[35mfrontend/src/mock/adapter.ts[m[36m:[m[32m128[m[36m:[m  if (toCents(company.[1;31mbalance[m) < 0) throw fail(400, 'Не можна наймати працівників за наявності боргу')
+[35mfrontend/src/mock/adapter.ts[m[36m:[m[32m208[m[36m:[m  chat.messages.push({ id: nextId(db), sender: '[1;31mplayer[m', text, created_at: nowIso() })
+[35mfrontend/src/mock/adapter.ts[m[36m:[m[32m330[m[36m:[m    ? [{ place: 0, company_id: db.company.id, name: db.company.name, reputation: db.company.reputation, [1;31mbalance[m: db.company.[1;31mbalance[m, completed_contracts: db.company.completed_contracts }]
+[35mfrontend/src/mock/adapter.ts[m[36m:[m[32m332[m[36m:[m  const key = ['reputation', '[1;31mbalance[m', 'completed_contracts'].includes(params.ordering) ? params.ordering : 'reputation'
+[35mfrontend/src/mock/adapter.ts[m[36m:[m[32m354[m[36m:[m  if (HYBRID && url.startsWith('/auth/')) return [1;31maxios[m.getAdapter(['xhr', 'http', 'fetch'])(config)
+[35mfrontend/src/mock/db.ts[m[36m:[m[32m110[m[36m:[m  d.rivals = RIVALS.map(([name, reputation, [1;31mbalance[m, completed], i) => ({
+[35mfrontend/src/mock/db.ts[m[36m:[m[32m111[m[36m:[m    place: 0, company_id: 9000 + i, name, reputation, [1;31mbalance[m, completed_contracts: completed,
+[35mfrontend/src/mock/db.ts[m[36m:[m[32m122[m[36m:[m      const raw = [1;31mlocalStorage[m.getItem(KEY)
+[35mfrontend/src/mock/db.ts[m[36m:[m[32m134[m[36m:[m    [1;31mlocalStorage[m.setItem(KEY, JSON.stringify(db))
+[35mfrontend/src/mock/engine.test.ts[m[36m:[m[32m8[m[36m:[m  [1;31mlocalStorage[m.clear()
+[35mfrontend/src/mock/engine.test.ts[m[36m:[m[32m10[m[36m:[m  d.company = { id: 1, name: 'Test', [1;31mbalance[m: '100000.00', reputation: 10, level: 1, completed_contracts: 0, created_at: '2026-01-01' }
+[35mfrontend/src/mock/engine.test.ts[m[36m:[m[32m25[m[36m:[m    expect(d.company?.[1;31mbalance[m).toBe('98850.00') // 100000 − 30000/30 − 150
+[35mfrontend/src/mock/engine.ts[m[36m:[m[32m16[m[36m:[m  d.company.[1;31mbalance[m = fromCents(toCents(d.company.[1;31mbalance[m) + cents)
+[35mfrontend/src/mock/engine.ts[m[36m:[m[32m56[m[36m:[m  if (effect.[1;31mbalance[m) {
+[35mfrontend/src/mock/engine.ts[m[36m:[m[32m57[m[36m:[m    addTx(d, effect.[1;31mbalance[m * 100, effect.[1;31mbalance[m > 0 ? 'event_reward' : 'event_cost', title)
+[35mfrontend/src/mock/engine.ts[m[36m:[m[32m58[m[36m:[m    out.push(`Баланс: ${effect.[1;31mbalance[m > 0 ? '+' : '−'}${Math.abs(effect.[1;31mbalance[m).toLocaleString('uk-UA')} ₴`)
+[35mfrontend/src/mock/templates.ts[m[36m:[m[32m113[m[36m:[m  [1;31mbalance[m?: number // у гривнях
+[35mfrontend/src/mock/templates.ts[m[36m:[m[32m137[m[36m:[m      { text: 'Подякувати клієнту подарунком', outcome: 'Клієнт вдячний і рекомендує вас знайомим.', effect: { reputation: 2, [1;31mbalance[m: -2000 } },
+[35mfrontend/src/mock/templates.ts[m[36m:[m[32m144[m[36m:[m      { text: 'Прийняти пропозицію', outcome: 'Партнерство принесло перші гроші та впізнаваність.', effect: { [1;31mbalance[m: 10000, reputation: 2 } },
+[35mfrontend/src/mock/templates.ts[m[36m:[m[32m152[m[36m:[m      { text:

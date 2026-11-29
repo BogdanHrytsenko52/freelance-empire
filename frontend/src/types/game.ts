@@ -1,6 +1,3 @@
-// Назви полів і значення — пропозиція frontend за ТЗ backend. Остаточні перевіряємо зі Swagger (drf-spectacular).
-
-/** DRF DecimalField віддає суми рядком ("100000.00"). Для відображення, а не для арифметики. */
 export type Money = string
 
 export interface Paginated<T> {
@@ -23,20 +20,20 @@ export interface Company {
   id: number
   name: string
   balance: Money
-  reputation: number // 0–100
+  reputation: number
   level: number
   completed_contracts: number
   created_at: string
 }
 
-export interface EmployeeSkill { skill: string; value: number } // 1–100
+export interface EmployeeSkill { skill: string; value: number }
 
 export interface Employee {
   id: number
   name: string
   specialization: Specialization
   level: Level
-  salary: Money // місячна, ігровий місяць = 30 днів
+  salary: Money
   productivity: number
   is_available: boolean
   hired_at: string
@@ -60,11 +57,13 @@ export interface Contract {
   description: string
   budget: Money
   difficulty: number
-  deadline: number // граничний ігровий день
+  deadline: number
   requirements: string
   status: ContractStatus
   created_at: string
   accepted_at: string | null
+
+  duration_days?: number
 }
 
 export interface ProjectTask {
@@ -80,16 +79,16 @@ export interface ProjectTask {
 export interface Project {
   id: number
   contract: Contract
-  status: string // статуси проєкту ще не узгоджені
-  progress: number // 0–100, рахує сервер
-  quality: number // 0–100, рахує сервер
+  status: string
+  progress: number
+  quality: number
   deadline: number
   tasks: ProjectTask[]
 }
 
 export interface Transaction {
   id: number
-  amount: Money // зі знаком: дохід +, витрата −
+  amount: Money
   type: TransactionType
   description: string
   game_day: number
@@ -108,7 +107,7 @@ export interface GameEvent {
   created_at: string
   resolved_at: string | null
   chosen_choice_id: number | null
-  outcome: string[] // наслідки рішення, формує сервер
+  outcome: string[]
 }
 
 export interface AppNotification {
@@ -143,10 +142,10 @@ export interface ChatProposal {
 
 export interface ChatState {
   messages: ChatMessage[]
-  proposal: ChatProposal | null // поточна пропозиція клієнта (після серверної валідації)
+  proposal: ChatProposal | null
   negotiations_left: number
   max_message_length: number
-  fallback?: boolean // true, якщо Groq недоступний і відповідь шаблонна
+  fallback?: boolean
 }
 
 export interface AcceptResult {
@@ -174,7 +173,6 @@ export interface FinanceSummary {
   daily: FinanceDaily[]
 }
 
-// Ендпоінт ще не узгоджено з backend (відкрите питання №1 у API_CONTRACT.md).
 export interface GameState {
   game_day: number
 }

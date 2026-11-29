@@ -7,6 +7,11 @@ import * as companyApi from '../features/company/companyApi'
 
 vi.mock('../features/auth/authApi')
 vi.mock('../features/company/companyApi')
+vi.mock('../features/game/gameApi')
+vi.mock('../pages/DashboardPage', async () => {
+  const { createElement } = await import('react')
+  return { default: () => createElement('h1', null, 'Дашборд') }
+})
 
 const company = { id: 1, name: 'Acme', balance: '100000.00', reputation: 10, level: 1, completed_contracts: 0, created_at: '2026-01-01' }
 

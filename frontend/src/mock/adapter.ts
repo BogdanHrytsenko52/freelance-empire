@@ -6,7 +6,6 @@ import { addTx, applyEffect, clamp, computeQuality, notify, progressOf, specFact
 import { fromCents, toCents } from './money'
 import { EVENT_TEMPLATES } from './templates'
 
-// Мок-backend на рівні HTTP: справжній api-клієнт та interceptors працюють як із Django.
 class HttpError extends Error {
   status: number
   data: unknown
@@ -26,9 +25,9 @@ const fail = (status: number, detail: string) => new HttpError(status, { detail 
 
 interface Ctx {
   db: MockDB
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   body: Record<string, any>
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   params: Record<string, any>
   m: RegExpMatchArray
 }
@@ -53,7 +52,6 @@ const findById = <T extends { id: number }>(list: T[], id: string | number, what
 }
 const randomToken = (kind: string) => `mock-${kind}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`
 
-// ---------- auth ----------
 on('post', /^\/auth\/register\/$/, ({ body }) => {
   const errors: Record<string, string[]> = {}
   for (const f of ['username', 'email', 'password', 'password_confirm']) if (!body[f]) errors[f] = ['Це поле обовʼязкове.']
@@ -61,7 +59,7 @@ on('post', /^\/auth\/register\/$/, ({ body }) => {
     errors.password_confirm = ['Password confirmation does not match.']
   }
   if (Object.keys(errors).length) throw new HttpError(400, errors)
-  const d = resetDB() // у моку один гравець: нова реєстрація починає гру з нуля
+  const d = resetDB()
   d.user = { id: nextId(d), username: body.username, email: body.email, role: 'player', date_joined: nowIso(), is_active: true }
   d.password = body.password
   return new Created({ id: d.user.id, username: d.user.username, email: d.user.email })
@@ -78,10 +76,8 @@ on('post', /^\/auth\/token\/refresh\/$/, () => ({ access: randomToken('access'),
 on('post', /^\/auth\/logout\/$/, () => ({}))
 on('get', /^\/auth\/me\/$/, ({ db }) => db.user)
 
-// ---------- гра ----------
 on('get', /^\/game\/state\/$/, ({ db }) => ({ game_day: db.game_day }))
 
-// ---------- компанія ----------
 on('post', /^\/companies\/$/, ({ db, body }) => {
   if (db.company) throw fail(400, 'У вас уже є компанія')
   const name = String(body.name ?? '').trim()
@@ -95,7 +91,7 @@ on('patch', /^\/companies\/me\/$/, ({ db, body }) => {
   if (body.name !== undefined) {
     const name = String(body.name).trim()
     if (name.length < 3 || name.length > 50) throw new HttpError(400, { name: ['Від 3 до 50 символів'] })
-    company.name = name // balance, reputation і level ігноруються
+    company.name = name
   }
   return company
 })
@@ -118,7 +114,6 @@ on('get', /^\/companies\/me\/finance\/$/, ({ db }) => {
   return { income: fromCents(income), expenses: fromCents(expenses), profit: fromCents(income - expenses), daily }
 })
 
-// ---------- працівники ----------
 on('get', /^\/employees\/$/, ({ db, params }) =>
   db.employees.filter((e) => !params.specialization || e.specialization === params.specialization))
 on('get', /^\/employees\/candidates\/$/, ({ db, params }) =>
@@ -144,14 +139,13 @@ on('post', /^\/employees\/(\d+)\/fire\/$/, ({ db, m }) => {
   return {}
 })
 
-// ---------- контракти та чат ----------
 function getChat(db: MockDB, c: Contract) {
   db.chats[c.id] ??= {
     messages: [{
       id: nextId(db), sender: 'npc', created_at: nowIso(),
       text: `Вітаю! Я ${c.client.name}. Готовий обговорити проєкт «${c.title}»: вимоги, бюджет чи терміни.`,
     }],
-    proposal: null, negotiations_left: 3, max_message_length: 1000, // AI_MAX_MESSAGE_LENGTH у backend
+    proposal: null, negotiations_left: 3, max_message_length: 1000,
   }
   return db.chats[c.id]
 }
@@ -217,7 +211,7 @@ on('post', /^\/contracts\/(\d+)\/accept\/$/, ({ db, m }) => {
   const plan = db.plans[c.id] ?? { window: 14, tasks: [] }
   const chat = db.chats[c.id]
   const extraDays = chat?.proposal ? chat.proposal.deadline - c.deadline : 0
-  if (chat?.proposal) c.budget = chat.proposal.budget // зберігаємо узгоджені умови
+  if (chat?.proposal) c.budget = chat.proposal.budget
   c.deadline = db.game_day + plan.window + extraDays
   c.status = 'accepted'
   c.accepted_at = nowIso()
@@ -232,7 +226,6 @@ on('post', /^\/contracts\/(\d+)\/accept\/$/, ({ db, m }) => {
   return new Created({ project_id: project.id })
 })
 
-// ---------- проєкти ----------
 on('get', /^\/projects\/$/, ({ db }) => db.projects.map((p) => expandProject(db, p)))
 on('get', /^\/projects\/(\d+)\/$/, ({ db, m }) => expandProject(db, findById(db.projects, m[1], 'Проєкт')))
 
@@ -298,7 +291,6 @@ on('post', /^\/projects\/(\d+)\/submit\/$/, ({ db, m }) => {
   }
 })
 
-// ---------- фінанси, івенти, сповіщення, рейтинг ----------
 on('get', /^\/transactions\/$/, ({ db, params }) =>
   db.transactions.filter((t) => !params.type || t.type === params.type).sort((a, b) => b.id - a.id))
 
@@ -342,7 +334,6 @@ on('get', /^\/leaderboard\/$/, ({ db, params }) => {
   }
 })
 
-// ---------- адаптер Axios ----------
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 const HYBRID = import.meta.env.VITE_USE_MOCKS === 'hybrid'
@@ -350,7 +341,7 @@ const HYBRID = import.meta.env.VITE_USE_MOCKS === 'hybrid'
 export const mockAdapter: AxiosAdapter = async (config) => {
   const method = (config.method ?? 'get').toLowerCase()
   const url = (config.url ?? '').split('?')[0]
-  // Гібридний режим: /auth/* іде у справжній Django, решта обробляється моками.
+
   if (HYBRID && url.startsWith('/auth/')) return axios.getAdapter(['xhr', 'http', 'fetch'])(config)
   await sleep(120 + Math.random() * 220)
   const respond = (status: number, data: unknown) => ({

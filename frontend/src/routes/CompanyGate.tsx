@@ -4,7 +4,6 @@ import Button from '../components/Button'
 import Loading from '../components/Loading'
 import { useCompany } from '../features/company/CompanyContext'
 
-// Ігрові сторінки доступні лише гравцю, у якого вже є компанія (одна на акаунт).
 export default function CompanyGate() {
   const { status, error, reload } = useCompany()
   if (status === 'loading') return <Loading />

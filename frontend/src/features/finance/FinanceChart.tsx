@@ -1,9 +1,26 @@
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { FinanceDaily } from '../../types'
 
-// Графік доходів і витрат за ігровими днями (Recharts).
-export default function FinanceChart({ data }: { data: FinanceDaily[] }) {
-  const rows = data.map((d) => ({ day: `д.${d.game_day}`, Доходи: Number(d.income), Витрати: Number(d.expenses) }))
+export default function FinanceChart({ data }: { data?: FinanceDaily[] | null }) {
+  const safeData = Array.isArray(data) ? data : []
+
+  if (safeData.length === 0) {
+    return (
+      <div
+        className="flex h-64 w-full items-center justify-center rounded-lg border border-[#2a2f3e] text-sm text-[#8b93a7]"
+        aria-label="Графік доходів і витрат"
+      >
+        Немає даних для відображення графіка
+      </div>
+    )
+  }
+
+  const rows = safeData.map((d) => ({
+    day: `д.${d.game_day}`,
+    Доходи: Number(d.income) || 0,
+    Витрати: Number(d.expenses) || 0,
+  }))
+
   return (
     <div className="h-64 w-full" aria-label="Графік доходів і витрат">
       <ResponsiveContainer width="100%" height="100%">

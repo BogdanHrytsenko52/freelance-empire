@@ -15,7 +15,6 @@ interface Props {
   busy?: boolean
 }
 
-// Статуси й прогрес задає лише сервер (симуляція): картки не перетягуються, 100% вручну поставити не можна.
 export default function KanbanBoard({ tasks, employees, onAssign, onUnassign, busy }: Props) {
   return (
     <div className="grid gap-4 md:grid-cols-3">
@@ -63,7 +62,7 @@ function TaskCard({ task, employees, onAssign, onUnassign, busy }: Omit<Props, '
       <div>
         <div className="mb-1 flex justify-between text-xs text-muted">
           <span>Прогрес</span>
-          <span>{pct}% · {Number(task.work_done.toFixed(1))}/{task.work_total}</span>
+          <span>{pct}% · {Number(task.work_done ?? 0).toFixed(1)}/{task.work_total}</span>
         </div>
         <ProgressBar value={pct} label={`Прогрес завдання ${task.title}`} />
       </div>

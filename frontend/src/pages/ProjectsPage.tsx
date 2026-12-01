@@ -8,7 +8,7 @@ import { PROJECT_STATUS_LABELS } from '../constants/labels'
 import { getGameState } from '../features/game/gameApi'
 import { getProjects } from '../features/projects/projectsApi'
 import { useResource } from '../hooks/useResource'
-import { describeDeadline } from '../utils/format'
+import { describeDeadline } from '../utils/format'  
 import { formatMoney } from '../utils/money'
 
 const STATUS_TONE: Record<string, Tone> = { in_progress: 'primary', completed: 'success', failed: 'danger' }
@@ -21,8 +21,9 @@ export default function ProjectsPage() {
   if (projects.loading && !projects.data) return <Loading />
   if (!projects.data) return <ErrorState message={projects.error || 'Не вдалося завантажити проєкти'} onRetry={() => void projects.reload()} />
 
-  const active = projects.data.filter((p) => p.status === 'in_progress')
-  const finished = projects.data.filter((p) => p.status !== 'in_progress')
+  const isActiveStatus = (status: string) => status === 'in_progress' || status === 'active'
+  const active = projects.data.filter((p) => isActiveStatus(p.status))
+  const finished = projects.data.filter((p) => !isActiveStatus(p.status))
 
   const renderCard = (p: (typeof active)[number]) => (
     <Link key={p.id} to={`/projects/${p.id}`} className="block">

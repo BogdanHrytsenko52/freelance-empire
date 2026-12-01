@@ -9,6 +9,9 @@ const NAV = [
   { to: '/employees', label: 'Працівники' },
   { to: '/contracts', label: 'Контракти' },
   { to: '/projects', label: 'Проєкти' },
+  { to: '/market', label: 'Ринок' },
+  { to: '/banking', label: 'Банкінг' },
+  { to: '/analytics', label: 'Аналітика' },
   { to: '/events', label: 'Івенти' },
   { to: '/finance', label: 'Фінанси' },
   { to: '/leaderboard', label: 'Рейтинг' },
@@ -18,9 +21,8 @@ const NAV = [
 export default function MainLayout() {
   const [open, setOpen] = useState(false)
   const { logout } = useAuth()
-  // 1 реальна година = 1 ігровий день, тому оновлюємо день за таймером.
   const game = useResource(getGameState, { interval: 30000 })
-  const day = game.data?.game_day
+  const day = game.data?.game_day ?? 1
 
   return (
     <div className="min-h-screen md:flex">

@@ -8,6 +8,8 @@ from django.utils import timezone
 from simulation.engine import SimulationEngine
 from simulation.services import acquire_simulation_lock, release_simulation_lock
 
+from common.integrations import EmpireGameDataAdapter
+
 
 class Command(BaseCommand):
     help = "Process due global game days in chronological order."
@@ -38,7 +40,9 @@ class Command(BaseCommand):
             )
 
         try:
-            result = SimulationEngine().process_pending_days(now=now, max_days=max_days)
+            result = SimulationEngine(adapter=EmpireGameDataAdapter()).process_pending_days(
+                now=now, max_days=max_days
+            )
         finally:
             release_simulation_lock(owner_id=owner_id)
 

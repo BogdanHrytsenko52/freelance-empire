@@ -176,3 +176,104 @@ export interface FinanceSummary {
 export interface GameState {
   game_day: number
 }
+
+export type MarketCondition = 'recession' | 'stable' | 'growth' | 'boom'
+
+export interface MarketSnapshot {
+  id: number
+  game_day: number
+  condition: MarketCondition
+  condition_display: string
+  demand_index: string
+  category_demand: Record<string, string>
+  created_at: string
+}
+
+export interface ContractCompetitionResult {
+  game_day: number
+  contract_category: string
+  market_condition: MarketCondition
+  category_demand: string
+  player_competitiveness: string
+  best_rival_competitiveness: string
+  estimated_win_probability_percent: string
+  top_rivals: { id: number; name: string; score: string }[]
+}
+
+export interface CompetitorCompany {
+  id: number
+  name: string
+  specialization: Specialization
+  specialization_display: string
+  balance: Money
+  reputation: number
+  level: number
+  completed_contracts: number
+  is_active: boolean
+}
+
+export type LoanStatus = 'active' | 'paid_off' | 'overdue' | 'defaulted'
+export type PaymentStatus = 'pending' | 'paid' | 'overdue'
+
+export interface LoanPayment {
+  id: number
+  installment_number: number
+  scheduled_game_day: number
+  amount: Money
+  penalty_amount: Money
+  status: PaymentStatus
+  paid_at: string | null
+}
+
+export interface Loan {
+  id: number
+  principal_amount: Money
+  interest_rate: string
+  total_payable: Money
+  remaining_balance: Money
+  term_days: number
+  daily_payment: Money
+  issued_game_day: number
+  due_game_day: number
+  overdue_days_count: number
+  status: LoanStatus
+  payments: LoanPayment[]
+}
+
+export interface LoanEligibility {
+  credit_score: number
+  max_loan_amount: Money
+}
+
+export type StabilityRating = 'stable' | 'moderate' | 'critical'
+
+export interface CompanyAnalytics {
+  financial_summary: {
+    current_balance: Money
+    period_income: Money
+    period_expenses: Money
+    net_profit: Money
+    profit_margin_percent: string
+    total_debt: Money
+  }
+  forecast: {
+    forecast_days: number
+    projected_daily_profit: Money
+    projected_total_profit: Money
+    projected_end_balance: Money
+  }
+  stability: {
+    rating: StabilityRating
+    credit_score: number
+    debt_to_balance_ratio: string
+  }
+  competitor_benchmark: {
+    market_rank_by_reputation: number
+    player_balance: Money
+    npc_avg_balance: Money
+    player_reputation: number
+    npc_avg_reputation: number
+    player_completed_contracts: number
+    npc_avg_completed_contracts: number
+  }
+}

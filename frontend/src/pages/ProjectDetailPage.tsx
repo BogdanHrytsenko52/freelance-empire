@@ -22,9 +22,13 @@ import { formatMoney } from '../utils/money'
 
 export default function ProjectDetailPage() {
   const { id } = useParams()
-  const projectId = Number(id)
+  const parsedId = Number(id)
+  const projectId = id && Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null
   const toast = useToast()
-  const project = useResource(() => getProject(projectId), { interval: 10000, deps: [projectId] })
+  const project = useResource(
+    () => (projectId ? getProject(projectId) : Promise.reject(new Error('Некоректний ID проєкту'))),
+    { interval: projectId ? 10000 : 0, deps: [projectId] },
+  )
   const employees = useResource(() => getEmployees(), { interval: 30000 })
   const game = useResource(() => getGameState().catch(() => null), { interval: 30000 })
   const [busy, setBusy] = useState(false)
@@ -44,19 +48,20 @@ export default function ProjectDetailPage() {
     }
   }
 
-  async function submit() {
-    setBusy(true)
-    try {
-      setResult(await submitProject(projectId))
-      setConfirming(false)
-      await project.refresh()
-    } catch (e) {
-      toast.error(toApiError(e).message)
-      setConfirming(false)
-    } finally {
-      setBusy(false)
-    }
+async function submit() {
+  if (!projectId) return
+  setBusy(true)
+  try {
+    setResult(await submitProject(projectId))
+    setConfirming(false)
+    await project.refresh()
+  } catch (e) {
+    toast.error(toApiError(e).message)
+    setConfirming(false)
+  } finally {
+    setBusy(false)
   }
+}
 
   if (project.loading && !project.data) return <Loading />
   if (!project.data) return <ErrorState message={project.error || 'Не вдалося завантажити проєкт'} onRetry={() => void project.reload()} />
@@ -64,7 +69,7 @@ export default function ProjectDetailPage() {
   const p = project.data
   const today = game.data?.game_day
   const allDone = p.tasks.length > 0 && p.tasks.every((t) => t.status === 'done')
-  const active = p.status === 'in_progress'
+  const active = p.status === 'in_progress' || p.status === 'active'
   const overdue = active && today !== undefined && p.deadline < today
 
   return (
@@ -99,9 +104,15 @@ export default function ProjectDetailPage() {
         tasks={p.tasks}
         employees={employees.data ?? []}
         busy={busy || !active}
-        onAssign={(taskId, employeeId) => change(() => assignEmployee(projectId, employeeId, taskId), 'Працівника призначено')}
-        onUnassign={(taskId, employeeId) => change(() => unassignEmployee(projectId, employeeId, taskId), 'Призначення знято')}
-      />
+        onAssign={(taskId, employeeId) => {
+          if (!projectId) return
+          void change(() => assignEmployee(projectId, employeeId, taskId), 'Працівника призначено')
+        }}
+        onUnassign={(taskId, employeeId) => {
+          if (!projectId) return
+          void change(() => unassignEmployee(projectId, employeeId, taskId), 'Призначення знято')
+        }}
+/>
 
       {confirming && (
         <ConfirmDialog

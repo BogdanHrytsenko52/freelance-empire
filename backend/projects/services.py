@@ -20,7 +20,7 @@ from .models import Assignment, Project, ProjectStatus, ProjectTask, TaskStatus
 
 ACTIVE_PROJECT_STATUSES = (ProjectStatus.ACTIVE, ProjectStatus.REWORK)
 
-ADJACEMENT_SPECIALIZATIONS: dict[str, set[str]] = {
+ADJACENT_SPECIALIZATIONS: dict[str, set[str]] = {
     Specialization.FRONTEND: {Specialization.FULLSTACK},
     Specialization.BACKEND: {Specialization.FULLSTACK},
     Specialization.FULLSTACK: {Specialization.FRONTEND, Specialization.BACKEND},
@@ -30,7 +30,7 @@ ADJACEMENT_SPECIALIZATIONS: dict[str, set[str]] = {
 def _is_specialization_compatible(employee_spec: str, required_spec: str) -> bool:
     if employee_spec == required_spec:
         return True
-    return employee_spec in ADJACEMENT_SPECIALIZATIONS.get(employee_spec, set())
+    return required_spec in ADJACENT_SPECIALIZATIONS.get(employee_spec, set())
 
 
 @transaction.atomic
@@ -193,6 +193,35 @@ class ProjectSubmissionResult(TypedDict):
     new_level: int
 
 
+REWORK_PROGRESS_FACTOR = Decimal("0.70")
+
+
+def _rollback_tasks_for_rework(project: Project) -> Decimal:
+    tasks = list(project.tasks.select_for_update().all())
+    if not tasks:
+        return Decimal("70.0000")
+
+    total_work = Decimal("0")
+    total_done = Decimal("0")
+
+    for task in tasks:
+        new_done = (task.work_total * REWORK_PROGRESS_FACTOR).quantize(
+            Decimal("0.0001")
+        )
+        task.work_done = new_done
+        task.status = (
+            TaskStatus.IN_PROGRESS if task.assignments.exists() else TaskStatus.TODO
+        )
+        task.save(update_fields=["work_done", "status"])
+        total_work += task.work_total
+        total_done += new_done
+
+    if total_work <= Decimal("0"):
+        return Decimal("0.0000")
+
+    return ((total_done / total_work) * Decimal("100")).quantize(Decimal("0.0001"))
+
+
 @transaction.atomic
 def submit_project(*, company: Company, project_id: int) -> ProjectSubmissionResult:
     locked_company = Company.objects.select_for_update().get(pk=company.pk)
@@ -238,7 +267,8 @@ def submit_project(*, company: Company, project_id: int) -> ProjectSubmissionRes
 
     if result.status == AcceptanceStatus.REWORK:
         locked_project.status = ProjectStatus.REWORK
-        locked_project.save(update_fields=["status"])
+        locked_project.progress = _rollback_tasks_for_rework(locked_project)
+        locked_project.save(update_fields=["status", "progress"])
         locked_company.save(update_fields=["reputation"])
 
         Notification.objects.create(

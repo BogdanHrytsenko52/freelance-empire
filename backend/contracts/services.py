@@ -120,6 +120,9 @@ DEFAULT_TASK_TEMPLATES: dict[int, list[dict[str, object]]] = {
     ],
 }
 
+MAX_TASK_WORK_TOTAL = Decimal("999999.9999")
+TASK_WORK_QUANTUM = Decimal("0.0001")
+
 
 def _build_tasks_for_project(project: Project, contract: Contract) -> list[ProjectTask]:
     valid_specializations = set(Specialization.values)
@@ -145,11 +148,21 @@ def _build_tasks_for_project(project: Project, contract: Contract) -> list[Proje
 
         try:
             work_total = Decimal(str(raw_work_total))
-        except (InvalidOperation, ValueError):
+        except (InvalidOperation, ValueError, TypeError):
             continue
 
-        if work_total <= Decimal("0"):
+        if not work_total.is_finite() or work_total <= Decimal("0"):
             continue
+
+        if work_total > MAX_TASK_WORK_TOTAL:
+            continue
+
+        normalized = work_total.normalize()
+        exponent = normalized.as_tuple().exponent
+        if isinstance(exponent, int) and exponent < -4:
+            continue
+
+        work_total = work_total.quantize(TASK_WORK_QUANTUM)
 
         tasks.append(
             ProjectTask(

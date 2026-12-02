@@ -2,7 +2,7 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema
-from common.integrations import get_user_company
+from common.integrations import get_current_game_day, get_user_company
 from .models import Loan
 from .serializers import LoanSerializer, LoanRequestSerializer, LoanRepaySerializer
 from .services import (
@@ -51,7 +51,7 @@ class LoanViewSet(viewsets.ReadOnlyModelViewSet):
                 company=company,
                 amount=serializer.validated_data["amount"],
                 term_days=serializer.validated_data["term_days"],
-                current_game_day=serializer.validated_data["current_game_day"],
+                current_game_day=get_current_game_day(),
             )
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
@@ -73,9 +73,8 @@ class LoanViewSet(viewsets.ReadOnlyModelViewSet):
             updated_loan = repay_loan_early(
                 loan_id=loan.id,
                 company=company,
-                current_game_day=serializer.validated_data["current_game_day"],
+                current_game_day=get_current_game_day(),
             )
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-
         return Response(LoanSerializer(updated_loan).data)

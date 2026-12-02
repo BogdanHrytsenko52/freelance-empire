@@ -3,15 +3,38 @@ from django.db.models import Avg, Sum
 from competitors.models import CompetitorCompany
 from banking.models import Loan, LoanStatus
 from banking.services import calculate_credit_score
+from finances.models import Transaction
+
+def _get_real_cashflow(company, game_day_from: int | None = None) -> tuple[Decimal, Decimal]:
+    qs = Transaction.objects.filter(company=company)
+    if game_day_from is not None:
+        qs = qs.filter(game_day__gte=game_day_from)
+
+    agg = qs.aggregate(
+        income=Sum("amount", filter=Q(amount__gt=Decimal("0.00"))),
+        expenses_raw=Sum("amount", filter=Q(amount__lt=Decimal("0.00"))),
+    )
+    income = (agg["income"] or Decimal("0.00")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    expenses = abs(agg["expenses_raw"] or Decimal("0.00")).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    return income, expenses
 
 
-def build_company_analytics(company, forecast_days: int = 7, period_income: Decimal | None = None, period_expenses: Decimal | None = None) -> dict:
-    income = period_income if period_income is not None else (
-        Decimal(company.completed_contracts) * Decimal("2200.00")
-    ).quantize(Decimal("0.01"))
-    expenses = period_expenses if period_expenses is not None else (
-        Decimal(company.level) * Decimal("950.00")
-    ).quantize(Decimal("0.01"))
+def build_company_analytics(
+    company,
+    forecast_days: int = 7,
+    period_income: Decimal | None = None,
+    period_expenses: Decimal | None = None,
+    game_day_from: int | None = None,
+) -> dict:
+    if period_income is None or period_expenses is None:
+        tx_income, tx_expenses = _get_real_cashflow(company, game_day_from=game_day_from)
+        income = period_income if period_income is not None else tx_income
+        expenses = period_expenses if period_expenses is not None else tx_expenses
+    else:
+        income = period_income.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        expenses = period_expenses.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
     net_profit = (income - expenses).quantize(Decimal("0.01"))
     profit_margin = (

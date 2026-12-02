@@ -13,10 +13,9 @@ export async function getMarketHistory(): Promise<MarketSnapshot[]> {
   return unwrapList(data)
 }
 
-export async function evaluateContractCompetition(contract_category: string, game_day = 1): Promise<ContractCompetitionResult> {
+export async function evaluateContractCompetition(contract_category: string): Promise<ContractCompetitionResult> {
   const { data } = await api.post<ContractCompetitionResult>(ENDPOINTS.market.competition, {
     contract_category,
-    game_day,
   })
   return data
 }

@@ -13,7 +13,7 @@ export type ContractStatus = 'available' | 'negotiating' | 'accepted' | 'complet
 export type TaskStatus = 'todo' | 'in_progress' | 'done'
 export type EventStatus = 'pending' | 'resolved' | 'expired'
 export type EventKind = 'positive' | 'negative' | 'neutral'
-export type TransactionType = 'contract_payment' | 'salary' | 'operating_expense' | 'penalty' | 'event_reward' | 'event_cost'
+export type TransactionType = 'contract_payment' | 'salary' | 'operating_expense' | 'penalty' | 'event_reward' | 'event_cost'|'loan_disbursement'|'loan_repayment'| 'loan_interest'
 export type NotificationType = 'new_event' | 'project_completed' | 'deadline_soon' | 'payout' | 'penalty' | 'new_contract'
 
 export interface Company {
@@ -70,8 +70,8 @@ export interface ProjectTask {
   id: number
   title: string
   required_specialization: Specialization
-  work_total: number
-  work_done: number
+  work_total: string | number
+  work_done: string | number
   status: TaskStatus
   assignee_ids: number[]
 }
@@ -80,8 +80,8 @@ export interface Project {
   id: number
   contract: Contract
   status: string
-  progress: number
-  quality: number
+  progress?: DecimalValue
+  quality?: DecimalValue
   deadline: number
   tasks: ProjectTask[]
 }
@@ -276,4 +276,37 @@ export interface CompanyAnalytics {
     player_completed_contracts: number
     npc_avg_completed_contracts: number
   }
+}
+
+export type DecimalValue = string | number
+
+export type LoanTier = 'micro' | 'business' | 'investment'
+
+export interface LoanOffer {
+  tier: LoanTier
+  title: string
+  amount: DecimalValue
+  term_days: number
+  interest_rate: DecimalValue
+  daily_payment: DecimalValue
+  required_level: number
+  is_available: boolean
+}
+
+export interface ActiveLoan {
+  id: number
+  tier: LoanTier
+  title?: string
+  principal: DecimalValue
+  remaining_debt: DecimalValue
+  interest_rate: DecimalValue
+  daily_payment: DecimalValue
+  due_day: number
+  taken_day?: number
+  status?: 'active' | 'repaid' | 'overdue' | string
+}
+
+export interface LoansResponse {
+  offers: LoanOffer[]
+  active_loan: ActiveLoan | null
 }

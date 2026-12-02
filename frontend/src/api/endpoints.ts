@@ -47,10 +47,9 @@ export const ENDPOINTS = {
     seed: '/competitors/seed/',
   },
   banking: {
-    loans: '/banking/loans/',
-    eligibility: '/banking/loans/eligibility/',
-    apply: '/banking/loans/apply/',
-    repay: (id: Id) => `/banking/loans/${id}/repay/`,
+    loans: '/finances/loans/',
+    take: '/finances/loans/take/',
+    repay: '/finances/loans/repay/',
   },
   analytics: {
     company: '/analytics/company/',

@@ -307,7 +307,7 @@ def submit_project(*, company: Company, project_id: int) -> ProjectSubmissionRes
         amount=result.payment,
         type=TransactionType.CONTRACT_PAYMENT,
         description=f"Оплата за контракт «{locked_project.contract.title}»",
-        game_day=game_day,
+        game_day=max(1, game_day),
     )
 
     total_earned = Transaction.objects.filter(

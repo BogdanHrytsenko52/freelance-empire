@@ -104,7 +104,7 @@ def _apply_single_effect(
                 amount=amount,
                 type=tx_type,
                 description=effect.description or f"Івент «{event_title}»",
-                game_day=game_day,
+                game_day=max(1, game_day),
             )
         return {
             "effect_type": effect.effect_type,
@@ -244,7 +244,7 @@ def choose_event_option(
                 company=locked_company,
                 effect=effect,
                 event_title=event.template.title,
-                game_day=game_day,
+                game_day=max(1, game_day),
             )
             applied_effects.append(summary)
 

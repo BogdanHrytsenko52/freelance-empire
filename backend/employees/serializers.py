@@ -16,9 +16,6 @@ class EmployeeSkillSerializer(serializers.ModelSerializer):
 class EmployeeSerializer(serializers.ModelSerializer):
     skills = EmployeeSkillSerializer(many=True, read_only=True)
     productivity = serializers.FloatField(read_only=True)
-    # TODO / УЗГОДЖЕННЯ (is_available vs availability):
-    # Віддаємо обидва поля: is_available (bool) для поточних типів Артема (game.ts)
-    # і availability ("available" | "busy" | "sick") для точного відображення станів симуляції.
     is_available = serializers.SerializerMethodField()
 
     class Meta:
@@ -42,14 +39,6 @@ class EmployeeSerializer(serializers.ModelSerializer):
 
 
 class CandidateSerializer(serializers.ModelSerializer):
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (формат Candidate.skills у відповіді API):
-    # У БД поле зберігається як словник {"coding": 65} (гарантує унікальність ключів).
-    # Варіант 1 (поточний, під game.ts Артема): віддавати масивом [{"skill": "coding", "value": 65}],
-    #   щоб формат збігався з Employee.skills.
-    # Варіант 2 (якщо домовимося віддавати словником): прибрати SerializerMethodField
-    #   та метод get_skills — тоді DRF віддаватиме сирий словник {"coding": 65} напряму.
-    # =========================================================================
     skills = serializers.SerializerMethodField()
 
     class Meta:

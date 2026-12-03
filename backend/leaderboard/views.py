@@ -18,12 +18,6 @@ ALLOWED_SORT_FIELDS: dict[str, tuple[str, ...]] = {
 
 class LeaderboardListView(generics.ListAPIView):
     serializer_class = LeaderboardEntrySerializer
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (доступ до лідерборду):
-    # Варіант 1 (поточний): достатньо IsAuthenticated (бачити рейтинг може
-    #   кожен залогінений гравець, навіть до створення власної компанії).
-    # Варіант 2: додати HasCompany, якщо рейтинг має бути доступний лише зі студією.
-    # =========================================================================
     permission_classes = [IsPlayer]
 
     def get_queryset(self):

@@ -26,15 +26,8 @@ def hire_candidate(*, company: Company, candidate_id: int) -> Employee:
     if not candidate.is_available:
         raise ValidationError({"candidate_id": "Цей кандидат уже найнятий."})
 
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (перевірка фінансів при наймі):
-    # Варіант 1 (поточний): на балансі має бути щонайменше одна місячна зарплата
-    #   кандидата (company.balance >= candidate.expected_salary).
-    # Варіант 2 (як у ТЗ Богдана / UI Артема): блокувати лише за наявності боргу
-    #   (locked_company.balance < 0).
-    # Кошти при наймі НЕ списуються — щоденну зарплату (salary / 30) списує
-    # економічний рушій Богдана під час симуляції ігрового дня.
-    # =========================================================================
+    # Кошти при наймі не списуються, щоденну зарплату списує симуляція
+
     if locked_company.balance < candidate.expected_salary:
         raise ValidationError(
             "Недостатньо коштів на балансі компанії для найму цього працівника."
@@ -70,9 +63,6 @@ def hire_candidate(*, company: Company, candidate_id: int) -> Employee:
 def fire_employee(*, employee: Employee) -> None:
     locked_employee = Employee.objects.select_for_update().get(pk=employee.pk)
 
-    # TODO / УЗГОДЖЕННЯ (звільнення зайнятого працівника):
-    # Варіант 1 (поточний): забороняємо звільнення, доки працівник на завданні (busy).
-    # Варіант 2: автоматично знімати із завдання при звільненні.
     if locked_employee.availability == EmployeeAvailability.BUSY:
         raise ValidationError(
             "Неможливо звільнити працівника, поки він призначений на завдання. "

@@ -25,13 +25,6 @@ class DailyFinanceStatSerializer(serializers.Serializer):
 
 
 class CompanyFinanceSummarySerializer(serializers.Serializer):
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (формат відповіді GET /api/companies/me/finance/ — з Артемом):
-    # Усі грошові поля віддаються рядками (DecimalField -> Money).
-    # У daily_stats поле expenses віддається додатним числом ("1500.00"),
-    # щоб на графіку Recharts стовпчики доходів і витрат будувалися зручно поруч,
-    # а net = income - expenses може бути від'ємним.
-    # =========================================================================
     balance = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     total_income = serializers.DecimalField(
         max_digits=12, decimal_places=2, read_only=True

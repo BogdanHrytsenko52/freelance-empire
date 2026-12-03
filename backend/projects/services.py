@@ -10,6 +10,7 @@ from companies.models import Company
 from contracts.models import ContractStatus
 from employees.models import Employee, EmployeeAvailability, Specialization
 from finances.models import Transaction, TransactionType
+from simulation.repositories import record_financial_transaction
 from notifications.models import Notification, NotificationType
 from simulation.calendar import current_game_day, get_clock
 from simulation.deadlines import deadline_result, penalty_for_overdue_days
@@ -332,10 +333,9 @@ def submit_project(*, company: Company, project_id: int) -> ProjectSubmissionRes
     locked_project.contract.status = ContractStatus.COMPLETED
     locked_project.contract.save(update_fields=["status"])
 
-    locked_company.balance += result.payment
     locked_company.completed_contracts += 1
 
-    Transaction.objects.create(
+    record_financial_transaction(
         company=locked_company,
         amount=result.payment,
         type=TransactionType.CONTRACT_PAYMENT,

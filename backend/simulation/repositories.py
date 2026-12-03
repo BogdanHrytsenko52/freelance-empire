@@ -52,3 +52,16 @@ class ORMFinancialRepository:
             company.balance = balance
             company.save(update_fields=["balance"])
             return True
+
+
+def record_financial_transaction(*, company, amount, type, description, game_day, idempotency_key):
+    """Integration entry point for existing project/event service signatures."""
+    from .services import FinancialOperation, FinancialService
+    if not amount:
+        return None
+    FinancialService(ORMFinancialRepository()).apply(FinancialOperation(
+        idempotency_key, str(company.pk), game_day, type, amount, description,
+    ))
+    # Preserve unsaved reputation/progression edits in the caller's instance.
+    company.refresh_from_db(fields=["balance"])
+    return Transaction.objects.get(idempotency_key=idempotency_key)

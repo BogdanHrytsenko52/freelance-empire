@@ -36,7 +36,7 @@ class UrllibTransport:
 class GroqClient:
     transport: HttpTransport | None = None
 
-    def complete(self, *, system: str, user: str) -> str:
+    def complete(self, *, system: str, user: str, history=None) -> str:
         if not settings.GROQ_ENABLED or not settings.GROQ_API_KEY:
             raise AiUnavailableError("AI provider is disabled or not configured.")
         payload = json.dumps(
@@ -44,6 +44,8 @@ class GroqClient:
                 "model": settings.GROQ_MODEL,
                 "messages": [
                     {"role": "system", "content": system},
+                    *[{"role": "user" if item["role"] == "player" else "assistant",
+                       "content": item["content"]} for item in (history or [])],
                     {"role": "user", "content": user},
                 ],
                 "max_tokens": settings.GROQ_MAX_OUTPUT_TOKENS,
@@ -61,7 +63,7 @@ class GroqClient:
                     transport.send(payload, headers, settings.GROQ_TIMEOUT_SECONDS)
                 )
                 content = response["choices"][0]["message"]["content"]
-                if not isinstance(content, str):
+                if not isinstance(content, str) or not content.strip():
                     raise ValueError("missing content")
                 return content
             except error.HTTPError as exc:
@@ -75,6 +77,7 @@ class GroqClient:
                 ValueError,
                 KeyError,
                 IndexError,
+                TypeError,
                 json.JSONDecodeError,
             ) as exc:
                 logger.warning(

@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from .calendar import get_clock, pending_game_days
 from .models import GameClock, GameDayRun
+from .context import processing_day
 from .services import (
     GameDataAdapter,
     SimulationIntegrationBlockedError,
@@ -101,7 +102,11 @@ class SimulationEngine:
             try:
                 # Roll back gameplay independently of the durable attempt record.
                 with transaction.atomic():
-                    company_count = self.adapter.process_day(game_day=game_day)
+                    token = processing_day.set(game_day)
+                    try:
+                        company_count = self.adapter.process_day(game_day=game_day)
+                    finally:
+                        processing_day.reset(token)
             except SimulationIntegrationBlockedError as error:
                 run.status = GameDayRun.Status.BLOCKED
                 run.detail = "Required simulation integration is unavailable."

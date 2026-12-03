@@ -99,3 +99,6 @@ class WorkContribution(models.Model):
         constraints = [models.UniqueConstraint(
             fields=["task", "employee", "game_day"], name="simulation_work_once"
         )]
+
+    def __str__(self) -> str:
+        return f"WorkContribution(task={self.task_id}, day={self.game_day}, work={self.work})"

@@ -94,13 +94,13 @@ class ContractTextGenerator:
     def __init__(self, client: GroqClient):
         self.client = client
 
-    def generate(self, *, category: str) -> ContractText:
+    def generate(self, *, category: str, parameters=None) -> ContractText:
         if category not in CATEGORIES:
             raise AiValidationError("Unknown contract category.")
         try:
             return parse_contract_text(
                 self.client.complete(
-                    system=CONTRACT_SYSTEM_PROMPT, user=f"Category: {category}"
+                    system=CONTRACT_SYSTEM_PROMPT, user=f"Category: {category}\nServer-owned scope: {json.dumps(parameters or {})}"
                 ),
                 category=category,
             )

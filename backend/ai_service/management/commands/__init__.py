@@ -1,0 +1,1 @@
+"""Server-owned market generation."""

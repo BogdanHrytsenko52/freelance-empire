@@ -24,6 +24,7 @@ from drf_spectacular.views import (
 )
 
 from simulation.views import GameStateView
+from ai_service.views import ContractChatView, NegotiatedAcceptView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -37,6 +38,8 @@ urlpatterns = [
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
     path("api/companies/", include("companies.urls")),
     path("api/employees/", include("employees.urls")),
+    path("api/contracts/<int:pk>/chat/", ContractChatView.as_view(), name="contract-chat"),
+    path("api/contracts/<int:pk>/accept/", NegotiatedAcceptView.as_view(), name="contract-accept-negotiated"),
     path("api/contracts/", include("contracts.urls")),
     path("api/projects/", include("projects.urls")),
     path("api/transactions/", include("finances.urls")),

@@ -85,8 +85,12 @@ class NegotiationService:
                     personality=context.personality,
                     requirements=context.requirements,
                 )
-                + "\nPlayer message: "
-                + message,
+                + f"\nMinimum budget: {context.bounds.minimum_budget}"
+		+ f"\nMaximum budget: {context.bounds.maximum_budget}"
+		+ f"\nMinimum deadline: {context.bounds.minimum_deadline}"
+		+ f"\nMaximum deadline: {context.bounds.maximum_deadline}"
+		+ "\nPlayer message: "
+		+ message,
                 history=history,
             )
             reply = parse_npc_reply(raw, bounds=context.bounds)

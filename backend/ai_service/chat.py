@@ -35,12 +35,13 @@ class ChatRepository(Protocol):
         self, *, contract_id: str, player_id: str, role: str, content: str
     ) -> None: ...
     def request_count(self, *, player_id: str) -> int: ...
+    def negotiation_count(self, *, contract_id: str, player_id: str) -> int: ...
 
 
 def fallback_reply(context: NpcContext) -> NpcReply:
-    budget = (context.bounds.minimum_budget + context.bounds.maximum_budget) / Decimal(
-        "2"
-    )
+    budget = (
+        (context.bounds.minimum_budget + context.bounds.maximum_budget) / Decimal("2")
+    ).quantize(Decimal("0.01"))
     deadline = (context.bounds.minimum_deadline + context.bounds.maximum_deadline) // 2
     return NpcReply(
         f"Дякую. Розгляньмо умови проєкту {context.company}.",
@@ -67,7 +68,7 @@ class NegotiationService:
             player_id=player_id,
             limit=settings.AI_MAX_HISTORY_MESSAGES,
         )
-        if len(history) >= settings.AI_MAX_NEGOTIATION_MESSAGES:
+        if self.repository.negotiation_count(contract_id=context.contract_id, player_id=player_id) >= settings.AI_MAX_NEGOTIATION_MESSAGES:
             raise ValueError("Negotiation message limit exceeded.")
         self.repository.append(
             contract_id=context.contract_id,
@@ -84,8 +85,13 @@ class NegotiationService:
                     personality=context.personality,
                     requirements=context.requirements,
                 )
-                + "\nPlayer message: "
-                + message,
+                + f"\nMinimum budget: {context.bounds.minimum_budget}"
+		+ f"\nMaximum budget: {context.bounds.maximum_budget}"
+		+ f"\nMinimum deadline: {context.bounds.minimum_deadline}"
+		+ f"\nMaximum deadline: {context.bounds.maximum_deadline}"
+		+ "\nPlayer message: "
+		+ message,
+                history=history,
             )
             reply = parse_npc_reply(raw, bounds=context.bounds)
         except (AiUnavailableError, ValueError):

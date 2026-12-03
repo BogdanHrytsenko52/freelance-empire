@@ -35,7 +35,7 @@ class WorkerInput:
     base_productivity: Decimal
     skill_level: str
     specialization_match: str
-    event_modifier: str = "normal"
+    event_modifier: str | Decimal = "normal"
     available: bool = True
 
 
@@ -61,14 +61,32 @@ def work(value: Decimal | int | str) -> Decimal:
 
 def daily_work(worker: WorkerInput) -> Decimal:
     """Return available daily work using the agreed multiplier formula."""
+    if not worker.base_productivity.is_finite() or worker.base_productivity < 0:
+        raise ValueError("Productivity must be finite and nonnegative.")
+    modifier = event_factor(worker.event_modifier)
     if not worker.available:
         return Decimal("0")
     return work(
         worker.base_productivity
         * SKILL_FACTORS[worker.skill_level]
         * SPECIALIZATION_FACTORS[worker.specialization_match]
-        * EVENT_MODIFIERS[worker.event_modifier]
+        * modifier
     )
+
+
+def event_factor(value: str | Decimal) -> Decimal:
+    result = EVENT_MODIFIERS[value] if isinstance(value, str) and value in EVENT_MODIFIERS else Decimal(value)
+    if not result.is_finite() or result < 0:
+        raise ValueError("Event multiplier must be finite and nonnegative.")
+    return result
+
+
+def specialization_match(actual: str, required: str) -> str:
+    if actual == required:
+        return "exact"
+    if {actual, required} in ({"frontend", "fullstack"}, {"backend", "fullstack"}):
+        return "adjacent"
+    return "incompatible"
 
 
 def allocate_work(
@@ -78,6 +96,8 @@ def allocate_work(
 ) -> dict[str, Decimal]:
     """Distribute a worker's finite daily capacity across active tasks."""
     task_ids = list(task_ids)
+    if len(set(task_ids)) != len(task_ids) or len(task_ids) > 1:
+        raise ValueError("One employee may work on only one unique active task.")
     if not task_ids:
         return {}
     available = daily_work(worker)
@@ -87,6 +107,8 @@ def allocate_work(
         else Decimal(priorities.get(task_id, Decimal("1")))
         for task_id in task_ids
     ]
+    if any(not value.is_finite() or value < 0 for value in weights):
+        raise ValueError("Priorities must be finite and nonnegative.")
     total_weight = sum(weights, Decimal("0"))
     if not available or total_weight <= 0:
         return {task_id: Decimal("0") for task_id in task_ids}

@@ -8,6 +8,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from companies.models import Company
 from employees.models import Employee, EmployeeAvailability
 from finances.models import Transaction, TransactionType
+from simulation.repositories import record_financial_transaction
 from projects.models import Assignment, Project, ProjectStatus, TaskStatus
 from simulation.calendar import current_game_day, get_clock
 
@@ -116,14 +117,13 @@ def _apply_single_effect(
 ) -> AppliedEffectSummary:
     if effect.effect_type == EventEffectType.BALANCE:
         amount = effect.value
-        company.balance += amount
         if amount != Decimal("0.00"):
             tx_type = (
                 TransactionType.EVENT_REWARD
                 if amount > Decimal("0.00")
                 else TransactionType.EVENT_COST
             )
-            Transaction.objects.create(
+            record_financial_transaction(
                 company=company,
                 amount=amount,
                 type=tx_type,

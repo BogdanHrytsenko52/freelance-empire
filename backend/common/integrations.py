@@ -30,25 +30,11 @@ def get_user_company(user):
 def apply_company_balance_change(
     company_id: int, amount: Decimal, reason: str, reference_key: str
 ):
-    Company = get_company_model()
-    company = Company.objects.select_for_update().get(pk=company_id)
-
-    new_balance = company.balance + amount
-    if amount < Decimal("0.00") and new_balance < Decimal("0.00"):
-        raise ValueError("Недостатньо коштів на балансі компанії.")
-
-    company.balance = new_balance
-    company.save(update_fields=["balance"])
-
-    TxModel = get_transaction_model()
-    if TxModel is not None:
-        TxModel.objects.create(
-            company=company,
-            amount=amount,
-            description=f"[{reference_key}] {reason}",
-        )
-
-    return company
+    from simulation.banking_bridge import apply_banking_balance_change
+    return apply_banking_balance_change(
+        company_id=company_id, amount=amount, reason=reason,
+        reference_key=reference_key,
+    )
 
 
 def on_game_day_advanced(new_game_day: int) -> dict:

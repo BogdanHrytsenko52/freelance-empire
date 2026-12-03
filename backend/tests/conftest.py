@@ -86,3 +86,20 @@ def other_company(other_user) -> Company:
         reputation=50,
         level=1,
     )
+
+import pytest
+from django.core.cache import cache
+
+
+@pytest.fixture(autouse=True)
+def isolate_test_cache(settings):
+    settings.CACHES = {
+        **settings.CACHES,
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "freelance-empire-tests",
+        },
+    }
+    cache.clear()
+    yield
+    cache.clear()

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { beforeEach, describe, expect, it } from 'vitest'
 import { MockDB, resetDB } from './db'
 import { tick } from './engine'

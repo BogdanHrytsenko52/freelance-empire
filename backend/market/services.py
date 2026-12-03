@@ -79,7 +79,12 @@ def calculate_competitiveness(
     return raw_score.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def simulate_contract_competition(player_company, contract_category: str, game_day: int) -> dict:
+def simulate_contract_competition(
+    player_company,
+    contract_category: str,
+    game_day: int,
+    contract_id: int | None = None,
+) -> dict:
     snapshot = update_market_for_day(game_day)
     player_spec = getattr(player_company, "specialization", CompetitorSpecialization.FULL_STACK)
 
@@ -115,6 +120,7 @@ def simulate_contract_competition(player_company, contract_category: str, game_d
     )
 
     return {
+        "contract_id": contract_id,
         "game_day": game_day,
         "contract_category": contract_category,
         "market_condition": snapshot.condition,

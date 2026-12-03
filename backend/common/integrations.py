@@ -3,7 +3,6 @@ from decimal import Decimal
 from django.apps import apps
 from django.conf import settings
 from django.db import transaction
-
 from simulation.services import GameDataAdapter
 from simulation.calendar import current_game_day, get_clock
 

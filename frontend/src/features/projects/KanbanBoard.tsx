@@ -43,7 +43,7 @@ function TaskCard({ task, employees, onAssign, onUnassign, busy }: Omit<Props, '
   const [selected, setSelected] = useState('')
   const workDone = Number(task.work_done ?? 0)
   const workTotal = Number(task.work_total ?? 0)
-  const pct = workTotal ? Math.round((100 * workDone) / workTotal) : 0
+  const pct = workTotal ? Math.round((1000 * workDone) / workTotal) / 10 : 0
   const assignees = task.assignee_ids.flatMap((id) => employees.filter((e) => e.id === id))
   const available = employees.filter((e) => !task.assignee_ids.includes(e.id))
   const done = task.status === 'done'
@@ -64,7 +64,7 @@ function TaskCard({ task, employees, onAssign, onUnassign, busy }: Omit<Props, '
       <div>
         <div className="mb-1 flex justify-between text-xs text-muted">
           <span>Прогрес</span>
-          <span>{pct}% · {workDone.toFixed(1)}/{workTotal}</span>
+          <span>{pct}% · {Number(workDone.toFixed(2))}/{Number(workTotal.toFixed(2))}</span>
         </div>
         <ProgressBar value={pct} label={`Прогрес завдання ${task.title}`} />
       </div>

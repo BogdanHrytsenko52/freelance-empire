@@ -74,7 +74,7 @@ describe('ContractChatPage', () => {
   })
 
   it('приймає узгоджені умови й переходить до проєкту', async () => {
-    vi.mocked(contractsApi.acceptContract).mockResolvedValue({ project_id: 42 })
+    vi.mocked(contractsApi.acceptContract).mockResolvedValue({ id: 42 } as never)
     setup()
     await user.click(await screen.findByRole('button', { name: 'Прийняти узгоджені умови' }))
     await user.click(screen.getByRole('button', { name: 'Прийняти' }))

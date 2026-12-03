@@ -10,19 +10,23 @@ import EventCard, { KIND_TONE } from '../features/events/EventCard'
 import { chooseEvent, getActiveEvents, getEventHistory } from '../features/events/eventsApi'
 import { EVENT_KIND_LABELS } from '../constants/labels'
 import { useResource } from '../hooks/useResource'
-import type { GameEvent } from '../types'
 import { formatDate } from '../utils/format'
 
 export default function EventsPage() {
   const toast = useToast()
   const active = useResource(getActiveEvents, { interval: 15000 })
   const history = useResource(getEventHistory, { interval: 30000 })
-  const [lastResult, setLastResult] = useState<GameEvent | null>(null)
+  const [lastResult, setLastResult] = useState<{ title: string; items: string[] } | null>(null)
 
   async function onChoose(eventId: number, choiceId: number) {
     try {
       const resolved = await chooseEvent(eventId, choiceId)
-      setLastResult(resolved)
+      const items =
+        resolved.effects?.map((ef) => ef.description) ??
+        resolved.event.applied_effects?.map((ef) => ef.description) ??
+        resolved.event.outcome ??
+        []
+      setLastResult({ title: resolved.event.title, items })
       toast.success('Рішення прийнято')
     } catch (e) {
       toast.error(toApiError(e).message)
@@ -43,7 +47,7 @@ export default function EventsPage() {
             <div>
               <h2 className="font-semibold">Наслідки рішення: {lastResult.title}</h2>
               <ul className="mt-2 list-disc pl-5 text-sm">
-                {lastResult.outcome.map((o) => <li key={o}>{o}</li>)}
+                {lastResult.items.map((o) => <li key={o}>{o}</li>)}
               </ul>
             </div>
             <Button variant="ghost" onClick={() => setLastResult(null)}>Закрити</Button>
@@ -70,6 +74,7 @@ export default function EventsPage() {
           <div className="flex flex-col gap-3">
             {history.data.map((e) => {
               const picked = e.choices.find((c) => c.id === e.chosen_choice_id)
+              const outcomeItems = e.applied_effects?.map((ef) => ef.description) ?? e.outcome ?? []
               return (
                 <Card key={e.id} className="flex flex-col gap-1">
                   <div className="flex items-center justify-between gap-3">
@@ -80,7 +85,7 @@ export default function EventsPage() {
                     </div>
                   </div>
                   <p className="text-sm text-muted">{picked ? `Рішення: ${picked.text}` : 'Подія завершилась без вибору'}</p>
-                  {e.outcome.length > 0 && <ul className="list-disc pl-5 text-sm">{e.outcome.map((o) => <li key={o}>{o}</li>)}</ul>}
+                  {outcomeItems.length > 0 && <ul className="list-disc pl-5 text-sm">{outcomeItems.map((o) => <li key={o}>{o}</li>)}</ul>}
                 </Card>
               )
             })}

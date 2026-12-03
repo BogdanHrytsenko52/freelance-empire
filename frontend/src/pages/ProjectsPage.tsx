@@ -33,8 +33,8 @@ export default function ProjectsPage() {
           <Badge tone={STATUS_TONE[p.status] ?? 'default'}>{PROJECT_STATUS_LABELS[p.status] ?? p.status}</Badge>
         </div>
         <div>
-          <div className="mb-1 flex justify-between text-xs text-muted"><span>Загальний прогрес</span><span>{p.progress}%</span></div>
-          <ProgressBar value={p.progress} label={`Прогрес проєкту ${p.contract.title}`} />
+          <div className="mb-1 flex justify-between text-xs text-muted"><span>Загальний прогрес</span><span>{Number(p.progress ?? 0)}%</span></div>
+          <ProgressBar value={Number(p.progress ?? 0)} label={`Прогрес проєкту ${p.contract.title}`} />
         </div>
         <dl className="grid grid-cols-2 gap-y-1 text-sm">
           <dt className="text-muted">Дедлайн</dt>

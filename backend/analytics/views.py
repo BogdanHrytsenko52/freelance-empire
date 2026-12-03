@@ -2,7 +2,7 @@ from rest_framework import permissions, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema, OpenApiParameter
-from common.integrations import get_user_company
+from common.integrations import get_current_game_day, get_user_company
 from .services import build_company_analytics
 
 
@@ -29,5 +29,11 @@ class CompanyAnalyticsView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        data = build_company_analytics(company=company, forecast_days=forecast_days)
+        current_day = get_current_game_day()
+        game_day_from = max(1, current_day - forecast_days + 1)
+        data = build_company_analytics(
+            company=company,
+            forecast_days=forecast_days,
+            game_day_from=game_day_from,
+        )
         return Response(data)

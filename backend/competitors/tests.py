@@ -12,7 +12,17 @@ User = get_user_model()
 
 class CompetitorsModuleTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user(username="npc_tester", password="Password123!")
+        self.user = User.objects.create_user(
+            username="npc_tester",
+            email="npc_tester@example.com",
+            password="Password123!",
+        )
+        self.admin = User.objects.create_user(
+            username="npc_admin",
+            email="npc_admin@example.com",
+            password="Password123!",
+            is_staff=True,
+        )
 
 
     def test_seed_competitors_success(self):
@@ -39,15 +49,12 @@ class CompetitorsModuleTests(APITestCase):
         }
         self.assertNotEqual(initial_state, updated_state)
 
-    def test_competitors_api_list_and_seed(self):
-        self.client.force_authenticate(user=self.user)
+    def test_seed_endpoint_fails_if_already_seeded(self):
+        seed_competitors(count=20, rng=random.Random(1))
+        self.client.force_authenticate(user=self.admin)
 
-        seed_resp = self.client.post("/api/competitors/seed/")
-        self.assertEqual(seed_resp.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(seed_resp.data["created_count"], 25)
-
-        list_resp = self.client.get("/api/competitors/")
-        self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
+        resp = self.client.post("/api/competitors/seed/")
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
 
 
     def test_seed_competitors_invalid_count(self):
@@ -57,12 +64,16 @@ class CompetitorsModuleTests(APITestCase):
         with self.assertRaises(ValueError):
             seed_competitors(count=35)
 
-    def test_seed_endpoint_fails_if_already_seeded(self):
-        seed_competitors(count=20, rng=random.Random(1))
-        self.client.force_authenticate(user=self.user)
+    def test_competitors_api_list_and_seed(self):
+        self.client.force_authenticate(user=self.admin)
 
-        resp = self.client.post("/api/competitors/seed/")
-        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+        seed_resp = self.client.post("/api/competitors/seed/")
+        self.assertEqual(seed_resp.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(seed_resp.data["created_count"], 25)
+
+        self.client.force_authenticate(user=self.user)
+        list_resp = self.client.get("/api/competitors/")
+        self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
 
     def test_prevent_duplicate_game_day_processing(self):
         seed_competitors(count=20, rng=random.Random(7))

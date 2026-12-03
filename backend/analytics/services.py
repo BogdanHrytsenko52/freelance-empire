@@ -1,5 +1,5 @@
 from decimal import Decimal, ROUND_HALF_UP
-from django.db.models import Avg, Sum
+from django.db.models import Avg, Q, Sum
 from competitors.models import CompetitorCompany
 from banking.models import Loan, LoanStatus
 from banking.services import calculate_credit_score

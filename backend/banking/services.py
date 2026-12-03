@@ -212,7 +212,12 @@ def process_loan_payments_for_day(game_day: int) -> dict:
             payment.processed_game_day = game_day
             payment.save(update_fields=["penalty_amount", "status", "processed_game_day"])
 
-            loan.overdue_days_count += 1
+            already_counted_today = loan.payments.filter(
+                status=PaymentStatus.OVERDUE,
+                processed_game_day=game_day,
+            ).exclude(pk=payment.pk).exists()
+            if not already_counted_today:
+                loan.overdue_days_count += 1
             loan.status = LoanStatus.DEFAULTED if loan.overdue_days_count >= 5 else LoanStatus.OVERDUE
             loan.save(update_fields=["overdue_days_count", "status"])
             overdue_count += 1

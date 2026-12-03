@@ -37,9 +37,9 @@ export default function ContractsPage() {
     if (!toAccept) return
     setAccepting(true)
     try {
-      const { project_id } = await acceptContract(toAccept.id)
+      const project = await acceptContract(toAccept.id)
       toast.success('Контракт прийнято, проєкт створено')
-      navigate(`/projects/${project_id}`)
+      navigate(`/projects/${project.id}`)
     } catch (e) {
       toast.error(toApiError(e).message)
       setToAccept(null)

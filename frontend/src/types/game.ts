@@ -97,6 +97,12 @@ export interface Transaction {
 
 export interface EventChoice { id: number; text: string }
 
+export interface AppliedEventEffect {
+  effect_type: string
+  value: string
+  description: string
+}
+
 export interface GameEvent {
   id: number
   title: string
@@ -106,8 +112,15 @@ export interface GameEvent {
   choices: EventChoice[]
   created_at: string
   resolved_at: string | null
-  chosen_choice_id: number | null
-  outcome: string[]
+  chosen_option_id?: number | null
+  chosen_choice_id?: number | null
+  applied_effects?: AppliedEventEffect[]
+  outcome?: string[]
+}
+
+export interface EventChooseResponse {
+  event: GameEvent
+  effects: AppliedEventEffect[]
 }
 
 export interface AppNotification {
@@ -148,16 +161,19 @@ export interface ChatState {
   fallback?: boolean
 }
 
-export interface AcceptResult {
-  project_id: number
-}
+export type AcceptResult = Project
 
 export interface SubmitResult {
-  accepted: boolean
-  needs_rework: boolean
+  result: string
+  quality: string
+  quality_bonus: string
+  penalty: string
   payout: Money
   reputation_change: number
-  message: string
+  is_overdue: boolean
+  new_level: number
+  project?: Project
+  message?: string
 }
 
 export interface FinanceDaily {

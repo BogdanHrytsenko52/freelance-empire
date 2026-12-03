@@ -128,14 +128,14 @@ async function submit() {
       )}
 
       {result && (
-        <Modal title={result.accepted ? 'Проєкт прийнято' : 'Потрібне доопрацювання'} onClose={() => setResult(null)}>
-          <p className="text-sm">{result.message}</p>
-          {result.accepted && (
-            <dl className="mt-3 grid grid-cols-2 gap-y-1 text-sm">
-              <dt className="text-muted">Виплата</dt><dd className="font-medium text-success">{formatMoney(result.payout)}</dd>
-              <dt className="text-muted">Репутація</dt><dd>{result.reputation_change > 0 ? '+' : ''}{result.reputation_change}</dd>
-            </dl>
-          )}
+        <Modal title={result.result !== 'rework' ? 'Проєкт прийнято' : 'Потрібне доопрацювання'} onClose={() => setResult(null)}>
+          {result.message && <p className="text-sm">{result.message}</p>}
+          <dl className="mt-3 grid grid-cols-2 gap-y-1 text-sm">
+            <dt className="text-muted">Результат</dt><dd>{result.result}</dd>
+            <dt className="text-muted">Якість</dt><dd>{result.quality}/100</dd>
+            <dt className="text-muted">Виплата</dt><dd className="font-medium text-success">{formatMoney(result.payout)}</dd>
+            <dt className="text-muted">Репутація</dt><dd>{result.reputation_change > 0 ? '+' : ''}{result.reputation_change}</dd>
+          </dl>
           <div className="mt-5 flex justify-end"><Button onClick={() => setResult(null)}>Закрити</Button></div>
         </Modal>
       )}

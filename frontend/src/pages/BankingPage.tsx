@@ -15,46 +15,37 @@ import {
   repayLoanEarly,
 } from '../features/banking/bankingApi'
 import { getMyCompany } from '../features/company/companyApi'
-import { getGameState } from '../features/game/gameApi'
 import { useResource } from '../hooks/useResource'
 import { formatMoney } from '../utils/money'
 
-interface CreditTariff {
-  key: 'micro' | 'business' | 'investment'
+interface LoanOption {
+  key: string
   title: string
-  requiredLevel: number
   amount: number
   termDays: number
 }
 
-const TARIFFS: CreditTariff[] = [
-  { key: 'micro', title: 'Мікро', requiredLevel: 1, amount: 25000, termDays: 7 },
-  { key: 'business', title: 'Бізнес', requiredLevel: 2, amount: 75000, termDays: 14 },
-  { key: 'investment', title: 'Інвестиційний', requiredLevel: 3, amount: 150000, termDays: 21 },
+const LOAN_OPTIONS: LoanOption[] = [
+  { key: 'short-7', title: 'Короткий (7 днів)', amount: 10000, termDays: 7 },
+  { key: 'medium-14', title: 'Середній (14 днів)', amount: 25000, termDays: 14 },
+  { key: 'long-21', title: 'Довгий (21 день)', amount: 50000, termDays: 21 },
 ]
-
-function calcRateByReputation(reputation: number): number {
-  const clamped = Math.max(0, Math.min(100, reputation))
-  const rate = 12 - (clamped / 100) * 8
-  return Number(rate.toFixed(2))
-}
 
 export default function BankingPage() {
   const toast = useToast()
-  const [takingKey, setTakingKey] = useState<CreditTariff['key'] | null>(null)
+  const [takingKey, setTakingKey] = useState<string | null>(null)
   const [repayAmount, setRepayAmount] = useState('')
   const [repayError, setRepayError] = useState('')
   const [repaying, setRepaying] = useState(false)
 
   const dataRes = useResource(
     async () => {
-      const [company, eligibility, loans, game] = await Promise.all([
+      const [company, eligibility, loans] = await Promise.all([
         getMyCompany(),
         getLoanEligibility(),
         getLoans(),
-        getGameState().catch(() => null),
       ])
-      return { company, eligibility, loans, game }
+      return { company, eligibility, loans }
     },
     { interval: 20000 },
   )
@@ -74,19 +65,17 @@ export default function BankingPage() {
     )
   }
 
-  const { company, eligibility, game } = dataRes.data
-  const today = game?.game_day ?? 1
-  const rate = calcRateByReputation(Number(company.reputation ?? 0))
+  const { company, eligibility } = dataRes.data
+  const maxLoanAmount = Number(eligibility.max_loan_amount) || 0
 
-  async function handleTakeTariff(tariff: CreditTariff) {
-    setTakingKey(tariff.key)
+  async function handleTakeOption(option: LoanOption) {
+    setTakingKey(option.key)
     try {
       await applyForLoan({
-        amount: tariff.amount.toFixed(2),
-        term_days: tariff.termDays,
-        current_game_day: today,
+        amount: option.amount.toFixed(2),
+        term_days: option.termDays,
       })
-      toast.success(`Кредит «${tariff.title}» оформлено`)
+      toast.success(`Кредит «${option.title}» оформлено`)
       await dataRes.reload()
     } catch (err) {
       toast.error(toApiError(err).message)
@@ -100,7 +89,7 @@ export default function BankingPage() {
     setRepaying(true)
     setRepayError('')
     try {
-      await repayLoanEarly(activeLoan.id, today)
+      await repayLoanEarly(activeLoan.id)
       toast.success('Кредит повністю погашено')
       setRepayAmount('')
       await dataRes.reload()
@@ -218,47 +207,41 @@ export default function BankingPage() {
           </Card>
         )
       })() : (
-        <section className="flex flex-col gap-3">
+      <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold">Кредитна лінія</h2>
             <span className="text-xs text-muted">
-              Рівень компанії: {company.level} · Репутація: {company.reputation} (ставка {rate}%)
+              Рівень компанії: {company.level} · Доступний ліміт: {formatMoney(eligibility.max_loan_amount)}
             </span>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            {TARIFFS.map((tariff) => {
-              const levelOk = company.level >= tariff.requiredLevel
-              const totalPayable = tariff.amount * (1 + rate / 100)
-              const dailyPayment = totalPayable / tariff.termDays
+            {LOAN_OPTIONS.map((option) => {
+              const withinLimit = option.amount <= maxLoanAmount && eligibility.credit_score >= 40
 
               return (
-                <Card key={tariff.key} className="flex flex-col gap-3">
+                <Card key={option.key} className="flex flex-col gap-3">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-semibold">{tariff.title}</h3>
-                    <Badge tone={levelOk ? 'success' : 'default'}>
-                      Рівень {tariff.requiredLevel}+
+                    <h3 className="font-semibold">{option.title}</h3>
+                    <Badge tone={withinLimit ? 'success' : 'default'}>
+                      {withinLimit ? 'Доступно' : 'Недоступно'}
                     </Badge>
                   </div>
 
                   <dl className="grid grid-cols-2 gap-y-1 text-sm">
                     <dt className="text-muted">Сума</dt>
-                    <dd className="font-semibold">{formatMoney(tariff.amount)}</dd>
+                    <dd className="font-semibold">{formatMoney(option.amount)}</dd>
                     <dt className="text-muted">Термін</dt>
-                    <dd>{tariff.termDays} дн.</dd>
-                    <dt className="text-muted">Ставка</dt>
-                    <dd>{rate}%</dd>
-                    <dt className="text-muted">Щоденний платіж</dt>
-                    <dd>{formatMoney(dailyPayment)}</dd>
+                    <dd>{option.termDays} дн.</dd>
                   </dl>
 
                   <Button
                     className="mt-auto"
-                    disabled={!levelOk}
-                    loading={takingKey === tariff.key}
-                    onClick={() => void handleTakeTariff(tariff)}
+                    disabled={!withinLimit}
+                    loading={takingKey === option.key}
+                    onClick={() => void handleTakeOption(option)}
                   >
-                    {levelOk ? 'Взяти кредит' : `Потрібен ${tariff.requiredLevel} рівень`}
+                    {withinLimit ? 'Взяти кредит' : 'Перевищує ліміт'}
                   </Button>
                 </Card>
               )

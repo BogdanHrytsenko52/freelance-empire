@@ -9,7 +9,6 @@ import Select from '../components/Select'
 import { useToast } from '../components/Toast'
 import { SPECIALIZATION_LABELS } from '../constants/labels'
 import { getCompetitors, seedCompetitors } from '../features/competitors/competitorsApi'
-import { getGameState } from '../features/game/gameApi'
 import { evaluateContractCompetition, getCurrentMarket } from '../features/market/marketApi'
 import { useResource } from '../hooks/useResource'
 import type { ContractCompetitionResult, Specialization } from '../types'
@@ -29,8 +28,6 @@ export default function MarketPage() {
 
   const market = useResource(getCurrentMarket, { interval: 30000 })
   const competitors = useResource(() => getCompetitors({ ordering: '-reputation' }), { interval: 30000 })
-  const game = useResource(() => getGameState().catch(() => null))
-  const today = game.data?.game_day ?? 1
 
   const COMPETITION_CATEGORY_MAP: Record<string, string> = {
         frontend: 'web_dev',
@@ -50,7 +47,7 @@ export default function MarketPage() {
     setSimulating(true)
     try {
         const mappedCategory = COMPETITION_CATEGORY_MAP[category] ?? 'web_dev'
-        const res = await evaluateContractCompetition(mappedCategory, today)
+        const res = await evaluateContractCompetition(mappedCategory)
         setSimResult(res)
     } catch (e) {
         toast.error(toApiError(e).message)

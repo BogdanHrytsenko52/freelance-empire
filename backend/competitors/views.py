@@ -15,7 +15,7 @@ class CompetitorViewSet(viewsets.ReadOnlyModelViewSet):
     ordering_fields = ["balance", "reputation", "level", "completed_contracts"]
 
     @extend_schema(summary="Ініціалізувати 25 NPC-компаній (якщо ще не створені)")
-    @action(detail=False, methods=["post"], url_path="seed")
+    @action(detail=False, methods=["post"], url_path="seed", permission_classes=[permissions.IsAdminUser])
     def seed(self, request):
         if CompetitorCompany.objects.exists():
             return Response(

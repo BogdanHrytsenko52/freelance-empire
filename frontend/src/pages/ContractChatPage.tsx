@@ -56,9 +56,9 @@ export default function ContractChatPage() {
   async function accept() {
     setAccepting(true)
     try {
-      const { project_id } = await acceptContract(contractId)
+      const project = await acceptContract(contractId)
       toast.success('Умови прийнято, проєкт створено')
-      navigate(`/projects/${project_id}`)
+      navigate(`/projects/${project.id}`)
     } catch (err) {
       toast.error(toApiError(err).message)
       setConfirming(false)

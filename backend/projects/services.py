@@ -8,7 +8,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 
 from companies.models import Company
 from contracts.models import ContractStatus
-from employees.models import Employee, EmployeeAvailability
+from employees.models import Employee, EmployeeAvailability, Specialization
 from finances.models import Transaction, TransactionType
 from notifications.models import Notification, NotificationType
 from simulation.calendar import current_game_day, get_clock
@@ -19,6 +19,18 @@ from simulation.quality import AcceptanceStatus, accept_project
 from .models import Assignment, Project, ProjectStatus, ProjectTask, TaskStatus
 
 ACTIVE_PROJECT_STATUSES = (ProjectStatus.ACTIVE, ProjectStatus.REWORK)
+
+ADJACEMENT_SPECIALIZATIONS: dict[str, set[str]] = {
+    Specialization.FRONTEND: {Specialization.FULLSTACK},
+    Specialization.BACKEND: {Specialization.FULLSTACK},
+    Specialization.FULLSTACK: {Specialization.FRONTEND, Specialization.BACKEND},
+}
+
+
+def _is_specialization_compatible(employee_spec: str, required_spec: str) -> bool:
+    if employee_spec == required_spec:
+        return True
+    return employee_spec in ADJACEMENT_SPECIALIZATIONS.get(employee_spec, set())
 
 
 @transaction.atomic
@@ -68,13 +80,13 @@ def assign_employee_to_task(
     if employee.availability == EmployeeAvailability.SICK:
         raise ValidationError("Неможливо призначити працівника, який зараз хворіє.")
 
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (1 працівник = 1 завдання — з Богданом):
-    # Варіант 1 (поточний): один працівник може працювати лише над одним завданням
-    #   одночасно (availability == "busy"). Це напряму стикується із забороною
-    #   звільнення зайнятого працівника в employees/services.py.
-    # Варіант 2: якщо дозволити кілька завдань паралельно — прибрати цю перевірку.
-    # =========================================================================
+    if not _is_specialization_compatible(
+        employee.specialization, task.required_specialization
+    ):
+        raise ValidationError(
+            "Спеціалізація працівника несумісна з вимогами цього завдання"
+        )
+
     if employee.availability == EmployeeAvailability.BUSY:
         raise ValidationError(
             "Цей працівник уже зайнятий іншим завданням. Спочатку зніміть його."

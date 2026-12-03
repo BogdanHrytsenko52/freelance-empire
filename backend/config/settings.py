@@ -84,6 +84,14 @@ INSTALLED_APPS = [
     "accounts",
     "simulation",
     "ai_service",
+    "companies",
+    "employees",
+    "contracts",
+    "projects",
+    "finances",
+    "events",
+    "notifications",
+    "leaderboard",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -190,6 +198,8 @@ REST_FRAMEWORK: Final = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 20,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_THROTTLE_CLASSES": ("rest_framework.throttling.ScopedRateThrottle",),
     "DEFAULT_THROTTLE_RATES": {
@@ -201,7 +211,13 @@ REST_FRAMEWORK: Final = {
 
 SPECTACULAR_SETTINGS: Final = {
     "TITLE": "Freelance Empire API",
+    "DESCRIPTION": "REST API браузерного симулятора фріланс-компанії Freelance Empire.",
     "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {
+        "SpecializationEnum": "employees.models.Specialization",
+    },
 }
 
 SIMPLE_JWT: Final = {

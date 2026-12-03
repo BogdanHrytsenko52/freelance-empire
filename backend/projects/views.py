@@ -100,11 +100,6 @@ class ProjectSubmitView(generics.GenericAPIView):
             pk=submission["project"].pk
         )
 
-        # =====================================================================
-        # TODO / УЗГОДЖЕННЯ (формат відповіді POST /api/projects/{id}/submit/ — з Артемом):
-        # В API_CONTRACT.md (п. 4.7) Артем просив повернути результат, виплату
-        # та зміну репутації. Суму payout віддаємо рядком (Money), як і всі гроші.
-        # =====================================================================
         return Response(
             {
                 "result": submission["result"],

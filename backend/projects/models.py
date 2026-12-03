@@ -7,15 +7,6 @@ from employees.models import Specialization
 
 
 class ProjectStatus(models.TextChoices):
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (статуси проєкту — з Богданом та Артемом):
-    # У game.ts Артема зазначено, що статуси проєкту ще не узгоджені.
-    # Поки закладаємо базовий життєвий цикл:
-    #   active    — проєкт у роботі
-    #   rework    — повернуто на доопрацювання (якщо після submit низька якість)
-    #   completed — успішно зданий і оплачений
-    #   failed    — провалений (наприклад, прострочений дедлайн у симуляції)
-    # =========================================================================
     ACTIVE = "active", "Active"
     REWORK = "rework", "Rework"
     COMPLETED = "completed", "Completed"
@@ -56,12 +47,7 @@ class Project(models.Model):
         default=Decimal("0.0000"),
         validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))],
     )
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (формат deadline — з Богданом):
-    # Варіант 1 (поточний, під game.ts): ціле число — граничний ігровий день здачі
-    #   (current_game_day + contract.deadline).
-    # Варіант 2: DateTimeField, якщо дедлайни прив'язані до реального часу.
-    # =========================================================================
+
     deadline = models.PositiveIntegerField(
         validators=[MinValueValidator(1)],
     )
@@ -136,15 +122,6 @@ class ProjectTask(models.Model):
 
 
 class Assignment(models.Model):
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (скільки завдань може робити один працівник одночасно):
-    # Варіант 1 (поточний): у БД забороняємо дублікат пари (task, employee),
-    #   а обмеження «1 працівник = 1 активне завдання» перевіряємо в projects/services.py
-    #   через employee.availability == "busy" (це стикується із забороною звільнення
-    #   зайнятого працівника в employees/services.py).
-    # Варіант 2: якщо працівник може працювати над кількома завданнями паралельно —
-    #   достатньо прибрати перевірку availability == "busy" у projects/services.py.
-    # =========================================================================
     task = models.ForeignKey(
         ProjectTask,
         on_delete=models.CASCADE,

@@ -38,8 +38,4 @@ class CompanyEventSerializer(serializers.ModelSerializer):
 
 
 class ChooseEventOptionSerializer(serializers.Serializer):
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (формат тіла POST /api/events/{id}/choose/ — з Артемом):
-    # Закладаємо стандартний формат {"choice_id": <int>}.
-    # =========================================================================
     choice_id = serializers.IntegerField(min_value=1)

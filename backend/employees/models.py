@@ -43,9 +43,6 @@ class EmployeeAvailability(models.TextChoices):
     SICK = "sick", "Sick"
 
 
-# TODO / УЗГОДЖЕННЯ (з Богданом):
-# Базові коефіцієнти продуктивності за рівнем працівника (0.70 / 1.00 / 1.40).
-# Якщо Богдан винесе цю мапу в simulation/, можна буде імпортувати її звідти.
 LEVEL_PRODUCTIVITY_MAP: dict[str, Decimal] = {
     EmployeeLevel.JUNIOR: Decimal("0.70"),
     EmployeeLevel.MIDDLE: Decimal("1.00"),
@@ -79,9 +76,7 @@ class Employee(models.Model):
         default=Decimal("1.00"),
         validators=[MinValueValidator(Decimal("0.10"))],
     )
-    # TODO / УЗГОДЖЕННЯ (з Богданом та Артемом):
-    # У БД зберігаємо розширений статус (available / busy / sick) для симуляції та івентів.
-    # У EmployeeSerializer додатково віддаємо булеве поле is_available під game.ts Артема.
+
     availability = models.CharField(
         max_length=20,
         choices=EmployeeAvailability.choices,
@@ -135,9 +130,7 @@ class Candidate(models.Model):
         max_length=20,
         choices=EmployeeLevel.choices,
     )
-    # TODO / УЗГОДЖЕННЯ (формат Candidate.skills):
-    # У БД зберігаємо як JSON-словник {"coding": 65} (гарантує унікальність ключів),
-    # а в CandidateSerializer конвертуємо в масив [{"skill": "coding", "value": 65}] під game.ts.
+
     skills = models.JSONField(
         default=dict,
         blank=True,

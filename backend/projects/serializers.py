@@ -46,10 +46,5 @@ class ProjectSerializer(serializers.ModelSerializer):
 
 
 class ProjectTaskAssignmentSerializer(serializers.Serializer):
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (формат тіла запиту assign / unassign — з Артемом):
-    # В API_CONTRACT.md зазначено, що assign та unassign приймають працівника й завдання.
-    # Закладаємо стандартний формат {"task_id": <int>, "employee_id": <int>}.
-    # =========================================================================
     task_id = serializers.IntegerField(min_value=1)
     employee_id = serializers.IntegerField(min_value=1)

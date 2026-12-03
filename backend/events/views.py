@@ -61,11 +61,6 @@ class EventChooseView(generics.GenericAPIView):
             pk=result["event"].pk
         )
 
-        # =====================================================================
-        # TODO / УЗГОДЖЕННЯ (формат відповіді POST /api/events/{id}/choose/ — з Артемом):
-        # В API_CONTRACT.md Артем просив повертати наслідки вибору.
-        # Повертаємо оновлений об'єкт event + масив effects для швидкого показу в UI.
-        # =====================================================================
         return Response(
             {
                 "event": CompanyEventSerializer(event).data,

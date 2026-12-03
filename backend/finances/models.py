@@ -11,6 +11,9 @@ class TransactionType(models.TextChoices):
     PENALTY = "penalty", "Penalty"
     EVENT_REWARD = "event_reward", "Event Reward"
     EVENT_COST = "event_cost", "Event Cost"
+    LOAN_DISBURSEMENT = "loan_disbursement", "Loan Disbursement"
+    LOAN_REPAYMENT = "loan_repayment", "Loan Repayment"
+    LOAN_INTEREST = "loan_interest", "Loan Interest"
 
 
 class Transaction(models.Model):
@@ -26,15 +29,9 @@ class Transaction(models.Model):
         null=True,
         blank=True,
     )
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (знак суми amount — з Богданом та Артемом):
-    # Варіант 1 (поточний, під game.ts Артема): сума зберігається зі знаком:
-    #   дохід > 0 (contract_payment, event_reward),
-    #   витрата < 0 (salary, operating_expense, penalty, event_cost).
-    # Варіант 2: зберігати завжди додатне число, а знак визначати за полем type.
-    # Якщо Богдан у simulation/economy.py створюватиме витрати з плюсом,
-    # потрібно узгодити один формат до інтеграції.
-    # =========================================================================
+
+    # Дохід зберігається зі знаком +, витрата зі знаком -
+
     amount = models.DecimalField(
         max_digits=12,
         decimal_places=2,

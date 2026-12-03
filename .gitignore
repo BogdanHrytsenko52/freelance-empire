@@ -221,4 +221,6 @@ node_modules/
 
 *.tsbuildinfo
 
-coverage/nnode_modules/n*.tsbuildinfo
+coverage/
+node_modules/
+*.tsbuildinfo

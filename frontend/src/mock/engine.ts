@@ -9,7 +9,6 @@ export function notify(d: MockDB, type: NotificationType, title: string, text: s
   d.notifications.push({ id: nextId(d), type, title, text, is_read: false, created_at: nowIso() })
 }
 
-// Усі зміни балансу проходять тут і створюють Transaction (як вимагає ТЗ backend).
 export function addTx(d: MockDB, cents: number, type: TransactionType, description: string) {
   if (!d.company) return
   d.transactions.push({ id: nextId(d), amount: fromCents(cents), type, description, game_day: d.game_day, created_at: nowIso() })
@@ -69,14 +68,13 @@ export function applyEffect(d: MockDB, effect: EventEffectDef, title: string): s
   return out
 }
 
-// Один ігровий день: прогрес завдань, штрафи, зарплати, івенти, нові контракти.
 export function tick(d: MockDB) {
   d.game_day += 1
   const company = d.company
   if (!company) return
   const day = d.game_day
 
-  // Навантаження: один працівник ділить продуктивність між завданнями.
+
   const load = new Map<number, number>()
   for (const p of d.projects) {
     if (p.status !== 'in_progress') continue
@@ -112,7 +110,7 @@ export function tick(d: MockDB) {
     if (day > p.deadline && contract) {
       const budget = toCents(contract.budget)
       const cur = d.penalties[p.id] ?? 0
-      const add = Math.min(Math.round(budget * 0.02), Math.round(budget * 0.3) - cur) // 2% за день, максимум 30%
+      const add = Math.min(Math.round(budget * 0.02), Math.round(budget * 0.3) - cur)
       if (add > 0) {
         d.penalties[p.id] = cur + add
         if (cur === 0) company.reputation = clamp(company.reputation - 1, 0, 100)
@@ -123,12 +121,12 @@ export function tick(d: MockDB) {
     }
   }
 
-  // Зарплати (місячна / 30) та операційні витрати.
+
   const salary = d.employees.reduce((s, e) => s + Math.round(toCents(e.salary) / 30), 0)
   if (salary > 0) addTx(d, -salary, 'salary', `Зарплати за день ${day}`)
   addTx(d, -15000, 'operating_expense', `Операційні витрати за день ${day}`)
 
-  // Івенти: життєвий цикл і генерація (шанс 15%, не більше 2 активних).
+
   for (const e of d.events) {
     if (e.status === 'pending' && day - d.eventMeta[e.id].day >= 5) {
       e.status = 'expired'
@@ -152,7 +150,7 @@ export function tick(d: MockDB) {
     }
   }
 
-  // Нові контракти на біржі.
+
   if (day % 3 === 0 && d.contracts.filter((c) => c.status === 'available').length < 6) {
     const c = addContract(d, CONTRACT_TEMPLATES[d.seq % CONTRACT_TEMPLATES.length])
     notify(d, 'new_contract', 'Новий контракт', c.title)

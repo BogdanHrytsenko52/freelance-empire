@@ -4,7 +4,7 @@ import Button from '../../components/Button'
 import { Card } from '../../components/Card'
 import { CONTRACT_STATUS_LABELS } from '../../constants/labels'
 import type { Contract, ContractStatus } from '../../types'
-import { describeDeadline, difficultyStars } from '../../utils/format'
+import { contractTerm, difficultyStars } from '../../utils/format'
 import { formatMoney } from '../../utils/money'
 
 const STATUS_TONE: Record<ContractStatus, Tone> = {
@@ -30,7 +30,7 @@ export default function ContractCard({ contract: c, today, busy, onView, onAccep
       <p className="line-clamp-2 text-sm text-muted">{c.description}</p>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
         <dt className="text-muted">Бюджет</dt><dd className="font-medium">{formatMoney(c.budget)}</dd>
-        <dt className="text-muted">Дедлайн</dt><dd>{describeDeadline(c.deadline, today)}</dd>
+        <dt className="text-muted">Термін</dt><dd>{contractTerm(c, today)}</dd>
         <dt className="text-muted">Складність</dt><dd aria-label={`Складність ${c.difficulty} з 5`}>{difficultyStars(c.difficulty)}</dd>
         <dt className="text-muted">Клієнт</dt><dd>{c.client.name}</dd>
       </dl>

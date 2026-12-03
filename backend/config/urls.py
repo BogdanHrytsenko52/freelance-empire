@@ -23,6 +23,8 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from companies.game.views import GameStateView
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/", include("accounts.urls")),
@@ -41,4 +43,9 @@ urlpatterns = [
     path("api/events/", include("events.urls")),
     path("api/notifications/", include("notifications.urls")),
     path("api/leaderboard/", include("leaderboard.urls")),
+    path("api/", include("competitors.urls")),
+    path("api/", include("market.urls")),
+    path("api/", include("banking.urls")),
+    path("api/", include("analytics.urls")),
+    path("api/game/state/", GameStateView.as_view(), name="game-state"),
 ]

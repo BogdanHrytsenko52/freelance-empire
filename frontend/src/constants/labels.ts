@@ -24,6 +24,9 @@ export const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
   penalty: 'Штраф',
   event_reward: 'Винагорода за івент',
   event_cost: 'Витрата через івент',
+  loan_disbursement: 'Видача кредиту',
+  loan_repayment: 'Погашення кредиту',
+  loan_interest: 'Відсотки за кредитом',
 }
 export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   new_event: 'Новий івент',
@@ -36,6 +39,8 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
 
 export const PROJECT_STATUS_LABELS: Record<string, string> = {
   in_progress: 'У роботі',
+  active: 'У роботі',
+  rework: 'На доопрацюванні',
   completed: 'Завершено',
   failed: 'Провалено',
 }

@@ -44,7 +44,7 @@ export default function DashboardPage() {
   const deadlines = [...active].sort((a, b) => a.deadline - b.deadline).slice(0, 5)
   const unread = notifications.filter((n) => !n.is_read).slice(0, 5)
   const inDebt = Number(company.balance) < 0
-  const today = game?.game_day
+  const today = game?.game_day ?? 1
 
   async function markRead(id: number) {
     try {
@@ -67,7 +67,7 @@ export default function DashboardPage() {
         <StatCard label="Рівень" value={company.level} hint={`Завершено контрактів: ${company.completed_contracts}`} />
         <StatCard label="Працівники" value={employees.length} />
         <StatCard label="Активні проєкти" value={active.length} />
-        <StatCard label="Ігровий день" value={today ?? '—'} />
+        <StatCard label="Ігровий день" value={today ?? '1'} />
       </div>
 
       <Card>

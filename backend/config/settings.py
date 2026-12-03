@@ -92,6 +92,10 @@ INSTALLED_APPS = [
     "events",
     "notifications",
     "leaderboard",
+    "competitors",
+    "market",
+    "banking",
+    "analytics",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -144,6 +148,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
+GAME_COMPANY_MODEL = "companies.Company"
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases

@@ -76,7 +76,13 @@ export function toApiError(error: unknown): ApiError {
     else if (!message) message = status && status >= 500 ? 'Помилка сервера. Спробуйте пізніше' : error.message
     return { message, status, details: error.response?.data }
   }
+  // Interceptor вже перетворює помилки на ApiError, тому повторний виклик має повертати його без змін.
+  if (isApiError(error)) return error
   return { message: error instanceof Error ? error.message : 'Невідома помилка' }
+}
+
+function isApiError(e: unknown): e is ApiError {
+  return typeof e === 'object' && e !== null && !(e instanceof Error) && typeof (e as ApiError).message === 'string'
 }
 
 // Помилки валідації полів у форматі DRF: { field: ["текст", ...] }

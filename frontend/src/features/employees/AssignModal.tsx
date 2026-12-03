@@ -5,12 +5,14 @@ import Modal from '../../components/Modal'
 import { ErrorState } from '../../components/PageState'
 import Select from '../../components/Select'
 import { useToast } from '../../components/Toast'
+import { SPECIALIZATION_LABELS } from '../../constants/labels'
 import { toApiError } from '../../api/client'
 import { useResource } from '../../hooks/useResource'
 import type { Employee } from '../../types'
 import { assignEmployee, getProjects } from '../projects/projectsApi'
 
-// Призначення працівника на завдання. Само API належить проєктам (POST /projects/{id}/assign/).
+const ACTIVE_PROJECT_STATUSES = new Set(['in_progress', 'active', 'rework'])
+
 export default function AssignModal({ employee, onClose }: { employee: Employee; onClose: () => void }) {
   const toast = useToast()
   const projects = useResource(getProjects)
@@ -18,11 +20,11 @@ export default function AssignModal({ employee, onClose }: { employee: Employee;
   const [saving, setSaving] = useState(false)
 
   const options = (projects.data ?? [])
-    .filter((p) => p.status === 'in_progress')
+    .filter((p) => ACTIVE_PROJECT_STATUSES.has(p.status))
     .flatMap((p) =>
       p.tasks
         .filter((t) => t.status !== 'done' && !t.assignee_ids.includes(employee.id))
-        .map((t) => ({ value: `${p.id}:${t.id}`, label: `${p.contract.title} — ${t.title}` })),
+        .map((t) => ({ value: `${p.id}:${t.id}`, label: `${p.contract.title} — ${t.title} (${SPECIALIZATION_LABELS[t.required_specialization]})` })),
     )
 
   async function submit() {

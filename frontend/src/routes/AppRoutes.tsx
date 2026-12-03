@@ -16,6 +16,9 @@ import FinancePage from '../pages/FinancePage'
 import LeaderboardPage from '../pages/LeaderboardPage'
 import ProfilePage from '../pages/ProfilePage'
 import NotFoundPage from '../pages/NotFoundPage'
+import MarketPage from '../pages/MarketPage'
+import BankingPage from '../pages/BankingPage'
+import AnalyticsPage from '../pages/AnalyticsPage'  
 
 export default function AppRoutes() {
   return (
@@ -37,6 +40,9 @@ export default function AppRoutes() {
             <Route path="/finance" element={<FinancePage />} />
             <Route path="/leaderboard" element={<LeaderboardPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/market" element={<MarketPage />} />
+            <Route path="/banking" element={<BankingPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
           </Route>
         </Route>
       </Route>

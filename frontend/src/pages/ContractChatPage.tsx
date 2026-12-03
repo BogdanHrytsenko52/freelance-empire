@@ -10,7 +10,7 @@ import { useToast } from '../components/Toast'
 import { toApiError } from '../api/client'
 import { acceptContract, getChat, getContract, sendChatMessage } from '../features/contracts/contractsApi'
 import { useResource } from '../hooks/useResource'
-import { describeDeadline } from '../utils/format'
+import { contractTerm } from '../utils/format'
 import { formatMoney } from '../utils/money'
 
 export default function ContractChatPage() {
@@ -76,7 +76,7 @@ export default function ContractChatPage() {
   const state = chat.data
   const open = c.status === 'available' || c.status === 'negotiating'
   const budget = state.proposal?.budget ?? c.budget
-  const deadline = state.proposal?.deadline ?? c.deadline
+  const term = contractTerm(c, undefined, state.proposal?.deadline)
 
   return (
     <div className="flex h-[calc(100vh-6rem)] min-h-[480px] flex-col gap-4 lg:flex-row">
@@ -137,7 +137,7 @@ export default function ContractChatPage() {
         <h2 className="font-semibold">Поточна пропозиція</h2>
         <dl className="grid grid-cols-2 gap-y-1 text-sm">
           <dt className="text-muted">Бюджет</dt><dd className="font-medium">{formatMoney(budget)}</dd>
-          <dt className="text-muted">Дедлайн</dt><dd>{describeDeadline(deadline)}</dd>
+          <dt className="text-muted">Термін</dt><dd>{term}</dd>
           <dt className="text-muted">Переговорів</dt><dd>залишилось {state.negotiations_left}</dd>
         </dl>
         <p className="text-xs text-muted">Умови змінюються лише після перевірки сервером. Клієнт не може вийти за допустимі межі бюджету й дедлайну.</p>
@@ -147,7 +147,7 @@ export default function ContractChatPage() {
       {confirming && (
         <ConfirmDialog
           title="Прийняти узгоджені умови?"
-          text={`Бюджет ${formatMoney(budget)}, ${describeDeadline(deadline)}. Після прийняття створиться проєкт.`}
+          text={`Бюджет ${formatMoney(budget)}, ${term}. Після прийняття створиться проєкт.`}
           confirmLabel="Прийняти"
           loading={accepting}
           onConfirm={() => void accept()}

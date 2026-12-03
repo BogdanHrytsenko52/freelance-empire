@@ -1,8 +1,5 @@
 import '@testing-library/jest-dom/vitest'
 
-// Node 25+ додає глобальний localStorage, який без файлу сховища повертає undefined
-// і перекриває localStorage з jsdom. Підставляємо простий in-memory Storage,
-// щоб тести не залежали від версії Node.
 function createStorage(): Storage {
   let store = new Map<string, string>()
   return {

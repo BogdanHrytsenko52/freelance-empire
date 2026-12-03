@@ -30,6 +30,10 @@ class MarketCompetitionView(APIView):
 
     @extend_schema(request=CompetitionEvaluateSerializer)
     def post(self, request):
+        from django.shortcuts import get_object_or_404
+        from common.integrations import get_current_game_day
+        from contracts.models import Contract
+
         serializer = CompetitionEvaluateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -40,9 +44,17 @@ class MarketCompetitionView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
+        contract_id = serializer.validated_data.get("contract_id")
+        category = serializer.validated_data.get("contract_category")
+        if contract_id is not None:
+            contract = get_object_or_404(Contract, pk=contract_id)
+            if not category:
+                category = getattr(contract, "category", None) or CompetitorSpecialization.FULL_STACK
+
         result = simulate_contract_competition(
             player_company=company,
-            contract_category=serializer.validated_data["contract_category"],
-            game_day=serializer.validated_data["game_day"],
+            contract_category=category,
+            game_day=get_current_game_day(),
+            contract_id=contract_id,
         )
         return Response(result)

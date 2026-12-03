@@ -1,13 +1,17 @@
 import type { ContractStatus, EventKind, Level, NotificationType, Specialization, TaskStatus, TransactionType } from '../types'
 
 export const SPECIALIZATION_LABELS: Record<Specialization, string> = {
-  frontend: 'Frontend',
-  backend: 'Backend',
-  fullstack: 'Fullstack',
-  designer: 'Designer',
+  frontend: 'Фронтенд',
+  backend: 'Бекенд',
+  fullstack: 'Фулстек',
+  designer: 'Дизайн',
   qa: 'QA',
 }
-export const LEVEL_LABELS: Record<Level, string> = { junior: 'Junior', middle: 'Middle', senior: 'Senior' }
+export const LEVEL_LABELS: Record<Level, string> = {
+  junior: 'Джуніор',
+  middle: 'Мідл',
+  senior: 'Сеньйор',
+}
 export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {
   available: 'Доступний',
   negotiating: 'Переговори',
@@ -15,7 +19,12 @@ export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {
   completed: 'Завершено',
   failed: 'Провалено',
 }
-export const TASK_STATUS_LABELS: Record<TaskStatus, string> = { todo: 'To Do', in_progress: 'In Progress', done: 'Done' }
+export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
+  todo: 'До виконання',
+  in_progress: 'У роботі',
+  done: 'Виконано',
+}
+
 export const EVENT_KIND_LABELS: Record<EventKind, string> = { positive: 'Позитивна', negative: 'Негативна', neutral: 'Нейтральна' }
 export const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
   contract_payment: 'Виплата за контракт',

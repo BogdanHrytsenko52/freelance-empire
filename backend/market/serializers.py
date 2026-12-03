@@ -20,5 +20,10 @@ class MarketSnapshotSerializer(serializers.ModelSerializer):
 
 
 class CompetitionEvaluateSerializer(serializers.Serializer):
-    contract_category = serializers.ChoiceField(choices=CompetitorSpecialization.choices)
-    game_day = serializers.IntegerField(min_value=1, default=1)
+    contract_id = serializers.IntegerField(min_value=1, required=False)
+    contract_category = serializers.ChoiceField(choices=CompetitorSpecialization.choices, required=False)
+
+    def validate(self, attrs):
+        if not attrs.get("contract_id") and not attrs.get("contract_category"):
+            raise serializers.ValidationError("Потрібно передати contract_id або contract_category.")
+        return attrs

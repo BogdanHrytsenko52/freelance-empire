@@ -69,8 +69,10 @@ async function submit() {
   const p = project.data
   const today = game.data?.game_day
   const allDone = p.tasks.length > 0 && p.tasks.every((t) => t.status === 'done')
-  const active = p.status === 'in_progress' || p.status === 'active'
+  const active = ['in_progress', 'active', 'rework'].includes(p.status)
   const overdue = active && today !== undefined && p.deadline < today
+  const progressValue = Number(p.progress ?? 0)
+  const qualityValue = Number(p.quality ?? 0)
 
   return (
     <div className="flex flex-col gap-6">
@@ -88,15 +90,15 @@ async function submit() {
 
       {active && !allDone && <Alert type="success">Здати проєкт можна, коли всі завдання у колонці Done. Прогрес рахує сервер.</Alert>}
       {overdue && <Alert>Дедлайн прострочено: за кожен день нараховується штраф.</Alert>}
-
+      
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card>
           <p className="text-xs uppercase tracking-wide text-muted">Загальний прогрес</p>
-          <p className="mt-1 text-2xl font-semibold">{p.progress}%</p>
-          <div className="mt-2"><ProgressBar value={p.progress} label="Загальний прогрес проєкту" /></div>
+          <p className="mt-1 text-2xl font-semibold">{progressValue}%</p>
+          <div className="mt-2"><ProgressBar value={progressValue} label="Загальний прогрес проєкту" /></div>
         </Card>
         <StatCard label="Дедлайн" value={`День ${p.deadline}`} hint={describeDeadline(p.deadline, today)} tone={overdue ? 'danger' : 'default'} />
-        <StatCard label="Якість" value={`${p.quality}/100`} />
+        <StatCard label="Якість" value={`${qualityValue}/100`} />
         <StatCard label="Бюджет" value={formatMoney(p.contract.budget)} />
       </div>
 
@@ -126,14 +128,14 @@ async function submit() {
       )}
 
       {result && (
-        <Modal title={result.accepted ? 'Проєкт прийнято' : 'Потрібне доопрацювання'} onClose={() => setResult(null)}>
-          <p className="text-sm">{result.message}</p>
-          {result.accepted && (
-            <dl className="mt-3 grid grid-cols-2 gap-y-1 text-sm">
-              <dt className="text-muted">Виплата</dt><dd className="font-medium text-success">{formatMoney(result.payout)}</dd>
-              <dt className="text-muted">Репутація</dt><dd>{result.reputation_change > 0 ? '+' : ''}{result.reputation_change}</dd>
-            </dl>
-          )}
+        <Modal title={result.result !== 'rework' ? 'Проєкт прийнято' : 'Потрібне доопрацювання'} onClose={() => setResult(null)}>
+          {result.message && <p className="text-sm">{result.message}</p>}
+          <dl className="mt-3 grid grid-cols-2 gap-y-1 text-sm">
+            <dt className="text-muted">Результат</dt><dd>{result.result}</dd>
+            <dt className="text-muted">Якість</dt><dd>{result.quality}/100</dd>
+            <dt className="text-muted">Виплата</dt><dd className="font-medium text-success">{formatMoney(result.payout)}</dd>
+            <dt className="text-muted">Репутація</dt><dd>{result.reputation_change > 0 ? '+' : ''}{result.reputation_change}</dd>
+          </dl>
           <div className="mt-5 flex justify-end"><Button onClick={() => setResult(null)}>Закрити</Button></div>
         </Modal>
       )}

@@ -3,9 +3,15 @@ from decimal import Decimal
 from django.apps import apps
 from django.conf import settings
 from django.db import transaction
-
 from simulation.services import GameDataAdapter
+from simulation.models import GameClock
 
+
+def get_current_game_day() -> int:
+    clock = GameClock.objects.filter(singleton_id=1).first()
+    if not clock:
+        return 1
+    return max(1, clock.last_processed_day)
 
 def get_company_model():
     model_path = getattr(settings, "GAME_COMPANY_MODEL", "companies.Company")

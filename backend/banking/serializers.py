@@ -41,8 +41,7 @@ class LoanSerializer(serializers.ModelSerializer):
 class LoanRequestSerializer(serializers.Serializer):
     amount = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=Decimal("1000.00"))
     term_days = serializers.IntegerField(min_value=3, max_value=30)
-    current_game_day = serializers.IntegerField(min_value=1, default=1)
 
 
 class LoanRepaySerializer(serializers.Serializer):
-    current_game_day = serializers.IntegerField(min_value=1, default=1)
+    pass

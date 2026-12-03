@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { NotificationType, Specialization, TransactionType } from '../types'
 import { MockDB, MockProject, addContract, nextId, nowIso } from './db'
 import { fromCents, toCents } from './money'

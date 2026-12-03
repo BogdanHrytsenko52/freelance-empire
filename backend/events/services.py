@@ -8,7 +8,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from companies.models import Company
 from employees.models import Employee, EmployeeAvailability
 from finances.models import Transaction, TransactionType
-from projects.models import Project, ProjectStatus, TaskStatus, Assignment
+from projects.models import Assignment, Project, ProjectStatus, TaskStatus
 from simulation.calendar import current_game_day, get_clock
 
 from .models import (
@@ -75,9 +75,7 @@ def _apply_progress_to_tasks(
         task.save(update_fields=["work_done", "status"])
 
         if task.status == TaskStatus.DONE:
-            assigned_ids = list(
-                task.assignments.values_list("employee_id", flat=True)
-            )
+            assigned_ids = list(task.assignments.values_list("employee_id", flat=True))
             if assigned_ids:
                 busy_employees = Employee.objects.select_for_update().filter(
                     pk__in=assigned_ids,

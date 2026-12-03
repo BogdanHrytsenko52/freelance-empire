@@ -14,13 +14,6 @@ from .services import accept_contract
 
 
 def _visible_contracts_queryset(company):
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (видимість контрактів у GET /api/contracts/):
-    # Поточний варіант: гравець бачить вільні контракти на біржі
-    # (company=None, status="available") + усі контракти своєї компанії
-    # (negotiating, accepted, completed, failed).
-    # Чужі контракти інших компаній повністю приховані (захист від IDOR).
-    # =========================================================================
     return Contract.objects.filter(
         Q(company__isnull=True, status=ContractStatus.AVAILABLE) | Q(company=company)
     )

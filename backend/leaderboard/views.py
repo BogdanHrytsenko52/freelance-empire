@@ -5,6 +5,7 @@ from accounts.permissions import IsPlayer
 from companies.models import Company
 
 from .serializers import LeaderboardEntrySerializer
+from .services import drift_npc_companies
 
 ALLOWED_SORT_FIELDS: dict[str, tuple[str, ...]] = {
     "reputation": ("-reputation", "-balance", "-completed_contracts", "id"),
@@ -18,12 +19,6 @@ ALLOWED_SORT_FIELDS: dict[str, tuple[str, ...]] = {
 
 class LeaderboardListView(generics.ListAPIView):
     serializer_class = LeaderboardEntrySerializer
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (доступ до лідерборду):
-    # Варіант 1 (поточний): достатньо IsAuthenticated (бачити рейтинг може
-    #   кожен залогінений гравець, навіть до створення власної компанії).
-    # Варіант 2: додати HasCompany, якщо рейтинг має бути доступний лише зі студією.
-    # =========================================================================
     permission_classes = [IsPlayer]
 
     def get_queryset(self):
@@ -58,6 +53,7 @@ class LeaderboardListView(generics.ListAPIView):
         return int(offset) + 1
 
     def list(self, request, *args, **kwargs):
+        drift_npc_companies()
         queryset = self.filter_queryset(self.get_queryset())
         page = self.paginate_queryset(queryset)
 

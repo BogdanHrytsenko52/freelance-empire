@@ -95,28 +95,12 @@ def assign_employee_to_task(
     if Assignment.objects.filter(task=task, employee=employee).exists():
         raise ValidationError("Цей працівник уже призначений на це завдання.")
 
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (перевірка спеціалізації — з Богданом):
-    # У симуляції Богдана закладено коефіцієнт 0.65 для суміжної спеціалізації,
-    # тому зараз НЕ блокуємо призначення іншої спеціалізації.
-    # Якщо вирішимо зробити сувору перевірку (тільки точний збіг + fullstack
-    # для frontend/backend), можна додати валідацію тут.
-    # =========================================================================
-
     Assignment.objects.create(task=task, employee=employee)
 
     employee.availability = EmployeeAvailability.BUSY
     employee.save(update_fields=["availability"])
 
-    # =========================================================================
-    # TODO / УЗГОДЖЕННЯ (перехід статусу завдання todo -> in_progress — з Богданом):
-    # В API_CONTRACT.md зафіксовано, що статуси todo -> in_progress -> done змінює
-    # виключно симуляція Богдана, тому зараз task.status тут НЕ змінюємо.
-    # Якщо Богдан скаже переводити статус одразу при призначенні — розкоментуй:
-    # if task.status == TaskStatus.TODO:
-    #     task.status = TaskStatus.IN_PROGRESS
-    #     task.save(update_fields=["status"])
-    # =========================================================================
+    # Статус завдання (todo -> in_progress -> done) оновлює симуляція
 
     return project
 
@@ -230,9 +214,7 @@ def _rollback_tasks_for_rework(project: Project) -> Decimal:
                 employee.save(update_fields=["availability"])
 
         task.status = (
-            TaskStatus.IN_PROGRESS
-            if task.assignments.exists()
-            else TaskStatus.TODO
+            TaskStatus.IN_PROGRESS if task.assignments.exists() else TaskStatus.TODO
         )
         task.save(update_fields=["work_done", "status"])
         total_work += task.work_total
@@ -363,7 +345,12 @@ def submit_project(*, company: Company, project_id: int) -> ProjectSubmissionRes
     )
 
     total_earned = Transaction.objects.filter(
-        company=locked_company, amount__gt=0
+        company=locked_company,
+        amount__gt=0,
+        type__in=[
+            TransactionType.CONTRACT_PAYMENT,
+            TransactionType.EVENT_REWARD,
+        ],
     ).aggregate(total=Sum("amount")).get("total") or Decimal("0")
     level_rule = company_level(
         completed_contracts=locked_company.completed_contracts,

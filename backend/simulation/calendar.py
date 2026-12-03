@@ -3,7 +3,7 @@
 from datetime import datetime
 
 from django.conf import settings
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from .models import GameClock
@@ -20,12 +20,13 @@ def get_clock(*, now: datetime | None = None, create: bool = True) -> GameClock 
         if not create:
             return None
         try:
-            return GameClock.objects.create(singleton_id=1, started_at=now)
+            with transaction.atomic():
+                return GameClock.objects.create(singleton_id=1, started_at=now)
         except IntegrityError:
             return GameClock.objects.get(singleton_id=1)
 
 
-def current_game_day(clock: GameClock, *, now: datetime | None = None) -> int:
+def elapsed_game_days(clock: GameClock, *, now: datetime | None = None) -> int:
     """Return elapsed whole game days, where one real duration is one game day."""
     now = now or timezone.now()
     if timezone.is_naive(now):
@@ -34,6 +35,11 @@ def current_game_day(clock: GameClock, *, now: datetime | None = None) -> int:
     return int(elapsed_seconds // settings.GAME_DAY_DURATION_SECONDS)
 
 
+def current_game_day(clock: GameClock, *, now: datetime | None = None) -> int:
+    """The visible day starts at one; only fully elapsed days are due for ticks."""
+    return elapsed_game_days(clock, now=now) + 1
+
+
 def pending_game_days(clock: GameClock, *, now: datetime | None = None) -> range:
     """Yield days after the latest successful day through the current game day."""
-    return range(clock.last_processed_day + 1, current_game_day(clock, now=now) + 1)
+    return range(clock.last_processed_day + 1, elapsed_game_days(clock, now=now) + 1)

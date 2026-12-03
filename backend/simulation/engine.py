@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from .calendar import get_clock, pending_game_days
@@ -66,11 +67,20 @@ class SimulationEngine:
 
     def _process_day(self, *, clock: GameClock, game_day: int) -> str:
         """Atomically process a day and advance the clock only after full success."""
+        failure = None
         with transaction.atomic():
+            # Obtain SQLite's writer lock BEFORE reading state. Unlike
+            # select_for_update, this also serializes independent SQLite workers.
+            GameClock.objects.filter(pk=clock.pk).update(
+                last_processed_day=F("last_processed_day")
+            )
             clock = GameClock.objects.select_for_update().get(pk=clock.pk)
             if clock.last_processed_day >= game_day:
                 logger.info("Skipping already completed game day %s", game_day)
                 return "skipped"
+
+            if game_day != clock.last_processed_day + 1:
+                raise ValueError("Game days must be processed in chronological order.")
 
             run, created = GameDayRun.objects.get_or_create(
                 game_day=game_day,
@@ -89,26 +99,29 @@ class SimulationEngine:
                 "Starting simulation game day %s (cycle %s)", game_day, run.cycle_id
             )
             try:
-                company_count = self.adapter.process_day(game_day=game_day)
+                # Roll back gameplay independently of the durable attempt record.
+                with transaction.atomic():
+                    company_count = self.adapter.process_day(game_day=game_day)
             except SimulationIntegrationBlockedError as error:
                 run.status = GameDayRun.Status.BLOCKED
-                run.detail = str(error)
-                run.save(update_fields=["status", "detail"])
-                logger.warning("Game day %s is blocked: %s", game_day, error)
-                return "blocked"
+                run.detail = "Required simulation integration is unavailable."
+                failure = error
             except Exception as error:
                 run.status = GameDayRun.Status.FAILED
-                run.detail = str(error)
-                run.save(update_fields=["status", "detail"])
-                logger.exception("Game day %s failed", game_day)
-                raise
+                run.detail = "Game-day execution failed; all gameplay changes rolled back."
+                failure = error
 
-            run.status = GameDayRun.Status.COMPLETED
+            if failure is None:
+                run.status = GameDayRun.Status.COMPLETED
+                clock.last_processed_day = game_day
+                clock.save(update_fields=["last_processed_day", "updated_at"])
             run.completed_at = timezone.now()
-            run.save(update_fields=["status", "completed_at"])
-            clock.last_processed_day = game_day
-            clock.save(update_fields=["last_processed_day", "updated_at"])
-            logger.info(
-                "Completed game day %s for %s companies", game_day, company_count
-            )
-            return "completed"
+            run.save(update_fields=["status", "detail", "completed_at"])
+        # Raise only after the attempt status has committed. Do not log exception
+        # messages or tracebacks: adapters can include credentials in exceptions.
+        if isinstance(failure, SimulationIntegrationBlockedError):
+            return "blocked"
+        if failure is not None:
+            raise failure
+        logger.info("Completed game day %s for %s companies", game_day, company_count)
+        return "completed"

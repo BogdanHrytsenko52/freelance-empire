@@ -19,6 +19,13 @@ class Transaction(models.Model):
         on_delete=models.CASCADE,
         related_name="transactions",
     )
+
+    idempotency_key = models.CharField(
+        max_length=128,
+        unique=True,
+        null=True,
+        blank=True,
+    )
     # =========================================================================
     # TODO / УЗГОДЖЕННЯ (знак суми amount — з Богданом та Артемом):
     # Варіант 1 (поточний, під game.ts Артема): сума зберігається зі знаком:

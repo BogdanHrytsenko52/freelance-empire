@@ -87,6 +87,8 @@ class Employee(models.Model):
         choices=EmployeeAvailability.choices,
         default=EmployeeAvailability.AVAILABLE,
     )
+    sick_until_day = models.PositiveIntegerField(null=True, blank=True)
+
     hired_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -8,7 +8,7 @@ from django.utils import timezone
 from simulation.engine import SimulationEngine
 from simulation.services import acquire_simulation_lock, release_simulation_lock
 
-from common.integrations import EmpireGameDataAdapter
+from simulation.adapters import EmpireGameDataAdapter
 
 
 class Command(BaseCommand):

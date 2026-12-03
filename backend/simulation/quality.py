@@ -6,7 +6,7 @@ from enum import StrEnum
 from typing import Iterable
 
 from .economy import calculate_contract_payment, money
-from .productivity import EVENT_MODIFIERS, SKILL_FACTORS, SPECIALIZATION_FACTORS, work
+from .productivity import EVENT_MODIFIERS, SKILL_FACTORS, SPECIALIZATION_FACTORS, work, event_factor
 
 QUALITY_BASE = Decimal("40")
 QUALITY_SKILL_WEIGHT = Decimal("25")
@@ -65,7 +65,7 @@ def project_quality(contributions: Iterable[QualityContribution]) -> Decimal:
         lambda item: SPECIALIZATION_FACTORS[item.specialization_match]
     )
     event = weighted(
-        lambda item: EVENT_MODIFIERS[item.event_modifier] / EVENT_MODIFIERS["bonus"]
+        lambda item: event_factor(item.event_modifier) / EVENT_MODIFIERS["bonus"]
     )
     qa = Decimal("1") if any(item.has_qa for item in items) else Decimal("0")
     score = (

@@ -18,11 +18,11 @@ const tasks: ProjectTask[] = [
 const user = userEvent.setup({ delay: null })
 
 describe('KanbanBoard', () => {
-  it('розкладає завдання за колонками To Do / In Progress / Done і показує прогрес', () => {
+  it('розкладає завдання за колонками До виконання / У роботі / Виконано і показує прогрес', () => {
     render(<KanbanBoard tasks={tasks} employees={employees} onAssign={vi.fn()} onUnassign={vi.fn()} />)
-    expect(within(screen.getByRole('region', { name: 'To Do' })).getByText('Верстка')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'In Progress' })).getByText('API')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Done' })).getByText('Дизайн')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'До виконання' })).getByText('Верстка')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'У роботі' })).getByText('API')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Виконано' })).getByRole('article', { name: 'Дизайн' })).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: 'Прогрес завдання API' })).toHaveAttribute('aria-valuenow', '50')
   })
 

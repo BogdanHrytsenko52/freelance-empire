@@ -1,9 +1,8 @@
-import { FormEvent, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { toApiError } from '../api/client'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
 import { Card, StatCard } from '../components/Card'
-import Input from '../components/Input'
 import Loading from '../components/Loading'
 import ProgressBar from '../components/ProgressBar'
 import { ErrorState, PageHeader } from '../components/PageState'
@@ -34,8 +33,6 @@ const LOAN_OPTIONS: LoanOption[] = [
 export default function BankingPage() {
   const toast = useToast()
   const [takingKey, setTakingKey] = useState<string | null>(null)
-  const [repayAmount, setRepayAmount] = useState('')
-  const [repayError, setRepayError] = useState('')
   const [repaying, setRepaying] = useState(false)
 
   const dataRes = useResource(
@@ -87,34 +84,15 @@ export default function BankingPage() {
   async function handleCloseFull() {
     if (!activeLoan) return
     setRepaying(true)
-    setRepayError('')
     try {
       await repayLoanEarly(activeLoan.id)
       toast.success('Кредит повністю погашено')
-      setRepayAmount('')
       await dataRes.reload()
     } catch (err) {
       toast.error(toApiError(err).message)
     } finally {
       setRepaying(false)
     }
-  }
-
-  async function handleRepaySubmit(e: FormEvent) {
-    e.preventDefault()
-    if (!activeLoan) return
-    const remaining = Number(activeLoan.remaining_balance)
-    const num = Number(repayAmount)
-
-    if (!repayAmount.trim() || Number.isNaN(num) || num <= 0) {
-      setRepayError('Введіть коректну суму більше 0')
-      return
-    }
-    if (num < remaining) {
-      setRepayError('Поточний бекенд підтримує лише повне погашення залишку — натисніть «Закрити повністю» або введіть повну суму')
-      return
-    }
-    await handleCloseFull()
   }
 
   return (
@@ -181,29 +159,17 @@ export default function BankingPage() {
               <ProgressBar value={pct} label="Прогрес погашення кредиту" />
             </div>
 
-            <form onSubmit={(e) => void handleRepaySubmit(e)} className="flex flex-wrap items-end gap-2">
-              <div className="min-w-[220px] flex-1">
-                <Input
-                  label="Сума погашення"
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  placeholder={remaining.toFixed(2)}
-                  value={repayAmount}
-                  onChange={(e) => setRepayAmount(e.target.value)}
-                  error={repayError}
-                />
-              </div>
-              <Button type="submit" loading={repaying}>Погасити</Button>
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="ghost"
                 disabled={repaying || remaining <= 0}
+                loading={repaying}
                 onClick={() => void handleCloseFull()}
               >
                 Закрити повністю ({formatMoney(remaining)})
               </Button>
-            </form>
+            </div>
           </Card>
         )
       })() : (

@@ -222,6 +222,7 @@ SPECTACULAR_SETTINGS: Final = {
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "SpecializationEnum": "employees.models.Specialization",
+        "CompetitorSpecializationEnum": "competitors.models.CompetitorSpecialization",
     },
 }
 

@@ -12,6 +12,7 @@ import { acceptContract, getChat, getContract, sendChatMessage } from '../featur
 import { useResource } from '../hooks/useResource'
 import { contractTerm } from '../utils/format'
 import { formatMoney } from '../utils/money'
+import { getGameState } from '../features/game/gameApi'
 
 export default function ContractChatPage() {
   const { id } = useParams()
@@ -52,6 +53,9 @@ export default function ContractChatPage() {
       setPending(null)
     }
   }
+
+  const game = useResource(() => getGameState().catch(() => null))
+  const today = game.data?.game_day
 
   async function accept() {
     setAccepting(true)

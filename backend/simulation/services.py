@@ -34,7 +34,7 @@ class FinancialRepository(Protocol):
         operation_type: str,
         description: str,
         game_day: int,
-    ) -> None:
+    ) -> bool:
         """Atomically update the balance and create the authoritative Transaction."""
 
 
@@ -67,9 +67,8 @@ class FinancialService:
                     "operation_type": operation.operation_type,
                 },
             )
-            if not created and record.status == SimulationOperation.Status.COMPLETED:
-                return False
-            self.repository.apply_transaction(
+            # The authoritative ledger validates all parameters even on retries.
+            applied = self.repository.apply_transaction(
                 company_identifier=operation.company_identifier,
                 amount=operation.amount,
                 operation_key=operation.operation_key,
@@ -80,7 +79,7 @@ class FinancialService:
             record.status = SimulationOperation.Status.COMPLETED
             record.completed_at = timezone.now()
             record.save(update_fields=["status", "completed_at"])
-        return True
+        return applied
 
 
 class UnavailableGameDataAdapter:

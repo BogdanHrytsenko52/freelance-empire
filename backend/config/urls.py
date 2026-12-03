@@ -23,7 +23,7 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
-from companies.game.views import GameStateView
+from simulation.views import GameStateView
 
 urlpatterns = [
     path("admin/", admin.site.urls),

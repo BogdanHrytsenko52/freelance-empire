@@ -106,3 +106,20 @@ def test_game_state_uses_global_clock(auth_client):
     assert response.data["last_processed_day"] == 0
     clock.refresh_from_db()
     assert clock.last_processed_day == 0
+
+
+@pytest.mark.parametrize("hours", [-2, 0, 1, 5])
+def test_banking_uses_global_clock(company, auth_client, hours):
+    from common.integrations import get_current_game_day
+    from banking.models import Loan
+    get_clock(now=timezone.now() - timedelta(hours=hours))
+    expected = max(0, hours) + 1
+    assert get_current_game_day() == expected
+    response = auth_client.post("/api/banking/loans/apply/", {
+        "amount": "5000.00", "term_days": 5, "current_game_day": 999,
+    }, format="json")
+    assert response.status_code == 201, response.data
+    loan = Loan.objects.get(company=company)
+    assert loan.issued_game_day == expected
+    assert loan.due_game_day == expected + 5
+    assert GameClock.objects.count() == 1

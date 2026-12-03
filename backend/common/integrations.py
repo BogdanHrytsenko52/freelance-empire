@@ -5,6 +5,11 @@ from django.conf import settings
 from django.db import transaction
 
 from simulation.services import GameDataAdapter
+from simulation.calendar import current_game_day, get_clock
+
+
+def get_current_game_day() -> int:
+    return current_game_day(get_clock())
 
 
 def get_company_model():

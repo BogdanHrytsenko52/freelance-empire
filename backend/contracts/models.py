@@ -78,6 +78,7 @@ class Contract(models.Model):
     def __str__(self) -> str:
         return f"{self.title} ({self.get_status_display()}, {self.budget})"
 
+
 class ChatMessage(models.Model):
     contract = models.ForeignKey(
         Contract,

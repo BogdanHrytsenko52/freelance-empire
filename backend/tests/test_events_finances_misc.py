@@ -519,6 +519,7 @@ def test_transaction_idempotency_key_unique_and_allows_nulls(company):
             idempotency_key="salary:company:1:day:1",
         )
 
+
 @pytest.mark.django_db
 def test_choose_event_balance_sets_idempotency_key(auth_client, company, monkeypatch):
     monkeypatch.setattr("events.services.current_game_day", lambda _clock: 4)
@@ -613,7 +614,9 @@ def test_choose_event_task_progress_completing_task_releases_busy_employee(
     assert task.work_done == Decimal("100.0000")
     assert employee.availability == EmployeeAvailability.AVAILABLE
 
+
 # NOTIFICATIONS
+
 
 @pytest.mark.django_db
 def test_notifications_list_filters_and_mark_read_idempotent(

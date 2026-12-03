@@ -214,9 +214,7 @@ def _rollback_tasks_for_rework(project: Project) -> Decimal:
                 employee.save(update_fields=["availability"])
 
         task.status = (
-            TaskStatus.IN_PROGRESS
-            if task.assignments.exists()
-            else TaskStatus.TODO
+            TaskStatus.IN_PROGRESS if task.assignments.exists() else TaskStatus.TODO
         )
         task.save(update_fields=["work_done", "status"])
         total_work += task.work_total
@@ -347,7 +345,12 @@ def submit_project(*, company: Company, project_id: int) -> ProjectSubmissionRes
     )
 
     total_earned = Transaction.objects.filter(
-        company=locked_company, amount__gt=0
+        company=locked_company,
+        amount__gt=0,
+        type__in=[
+            TransactionType.CONTRACT_PAYMENT,
+            TransactionType.EVENT_REWARD,
+        ],
     ).aggregate(total=Sum("amount")).get("total") or Decimal("0")
     level_rule = company_level(
         completed_contracts=locked_company.completed_contracts,

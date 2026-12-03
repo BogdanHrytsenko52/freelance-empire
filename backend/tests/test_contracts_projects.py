@@ -495,6 +495,7 @@ def test_other_company_cannot_view_or_submit_foreign_project(
     submit_resp = other_auth_client.post(f"/api/projects/{project_id}/submit/")
     assert submit_resp.status_code == status.HTTP_404_NOT_FOUND
 
+
 @pytest.mark.django_db
 def test_submit_project_completed_releases_busy_employee_and_sets_idempotency_key(
     auth_client,
@@ -640,3 +641,44 @@ def test_rework_syncs_employee_availability_and_detaches_reassigned_worker(
     assert emp_b.availability == EmployeeAvailability.BUSY
     assert not Assignment.objects.filter(task=task_fe, employee=emp_b).exists()
     assert task_fe.status == TaskStatus.TODO
+
+
+@pytest.mark.django_db
+def test_submit_project_excludes_loan_disbursement_from_total_earned(
+    auth_client,
+    company,
+):
+    Transaction.objects.create(
+        company=company,
+        amount=Decimal("500000.00"),
+        type=TransactionType.LOAN_DISBURSEMENT,
+        description="Отримання кредиту #1",
+        game_day=1,
+        idempotency_key="loan_issue_1",
+    )
+
+    company.reputation = 90
+    company.completed_contracts = 2
+    company.save(update_fields=["reputation", "completed_contracts"])
+
+    contract = _make_contract(
+        title="Small Landing",
+        budget=Decimal("1000.00"),
+        deadline=30,
+    )
+    project_id = auth_client.post(f"/api/contracts/{contract.id}/accept/").data["id"]
+    project = Project.objects.get(pk=project_id)
+
+    for task in project.tasks.all():
+        task.work_done = task.work_total
+        task.status = TaskStatus.DONE
+        task.save(update_fields=["work_done", "status"])
+    project.progress = Decimal("100.0000")
+    project.quality = Decimal("80.00")
+    project.save(update_fields=["progress", "quality"])
+
+    response = auth_client.post(f"/api/projects/{project.id}/submit/")
+    assert response.status_code == status.HTTP_200_OK
+
+    company.refresh_from_db()
+    assert company.level == 1

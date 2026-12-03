@@ -42,6 +42,7 @@ class EmployeeAvailability(models.TextChoices):
     BUSY = "busy", "Busy"
     SICK = "sick", "Sick"
 
+
 LEVEL_PRODUCTIVITY_MAP: dict[str, Decimal] = {
     EmployeeLevel.JUNIOR: Decimal("0.70"),
     EmployeeLevel.MIDDLE: Decimal("1.00"),

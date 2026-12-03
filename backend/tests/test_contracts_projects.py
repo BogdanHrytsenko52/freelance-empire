@@ -494,3 +494,149 @@ def test_other_company_cannot_view_or_submit_foreign_project(
 
     submit_resp = other_auth_client.post(f"/api/projects/{project_id}/submit/")
     assert submit_resp.status_code == status.HTTP_404_NOT_FOUND
+
+@pytest.mark.django_db
+def test_submit_project_completed_releases_busy_employee_and_sets_idempotency_key(
+    auth_client,
+    company,
+):
+    contract = _make_contract(
+        title="Release Team Project",
+        budget=Decimal("40000.00"),
+        deadline=30,
+        task_templates=[
+            {
+                "title": "Backend API",
+                "required_specialization": Specialization.BACKEND,
+                "work_total": "100",
+            }
+        ],
+    )
+    project_id = auth_client.post(f"/api/contracts/{contract.id}/accept/").data["id"]
+    project = Project.objects.get(pk=project_id)
+    task = project.tasks.first()
+
+    employee = Employee.objects.create(
+        company=company,
+        name="Busy Backend",
+        specialization=Specialization.BACKEND,
+        level=EmployeeLevel.MIDDLE,
+        salary=Decimal("3000.00"),
+    )
+    auth_client.post(
+        f"/api/projects/{project.id}/assign/",
+        {"task_id": task.id, "employee_id": employee.id},
+        format="json",
+    )
+
+    task.work_done = task.work_total
+    task.status = TaskStatus.DONE
+    task.save(update_fields=["work_done", "status"])
+    project.progress = Decimal("100.0000")
+    project.quality = Decimal("90.00")
+    project.save(update_fields=["progress", "quality"])
+
+    response = auth_client.post(f"/api/projects/{project.id}/submit/")
+    assert response.status_code == status.HTTP_200_OK
+
+    employee.refresh_from_db()
+    assert employee.availability == EmployeeAvailability.AVAILABLE
+    assert Transaction.objects.filter(
+        company=company,
+        idempotency_key=f"project_payment:{project.id}",
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_rework_syncs_employee_availability_and_detaches_reassigned_worker(
+    auth_client,
+    company,
+):
+    contract_1 = _make_contract(
+        title="Rework Sync Project",
+        budget=Decimal("30000.00"),
+        deadline=30,
+        task_templates=[
+            {
+                "title": "Backend Core",
+                "required_specialization": Specialization.BACKEND,
+                "work_total": "100",
+            },
+            {
+                "title": "Frontend UI",
+                "required_specialization": Specialization.FRONTEND,
+                "work_total": "100",
+            },
+        ],
+    )
+    project_1_id = auth_client.post(f"/api/contracts/{contract_1.id}/accept/").data[
+        "id"
+    ]
+    project_1 = Project.objects.get(pk=project_1_id)
+    task_be, task_fe = list(project_1.tasks.order_by("id"))
+
+    emp_a = Employee.objects.create(
+        company=company,
+        name="Backend A",
+        specialization=Specialization.BACKEND,
+        level=EmployeeLevel.MIDDLE,
+        salary=Decimal("3000.00"),
+        availability=EmployeeAvailability.AVAILABLE,
+    )
+    Assignment.objects.create(task=task_be, employee=emp_a)
+
+    emp_b = Employee.objects.create(
+        company=company,
+        name="Frontend B",
+        specialization=Specialization.FRONTEND,
+        level=EmployeeLevel.MIDDLE,
+        salary=Decimal("2800.00"),
+        availability=EmployeeAvailability.BUSY,
+    )
+    Assignment.objects.create(task=task_fe, employee=emp_b)
+
+    contract_2 = _make_contract(
+        title="Second Active Project",
+        company=company,
+        status=ContractStatus.ACCEPTED,
+    )
+    project_2 = Project.objects.create(
+        company=company,
+        contract=contract_2,
+        status=ProjectStatus.ACTIVE,
+        progress=Decimal("20.0000"),
+        quality=Decimal("70.00"),
+        deadline=30,
+    )
+    other_task = ProjectTask.objects.create(
+        project=project_2,
+        title="Other Frontend",
+        required_specialization=Specialization.FRONTEND,
+        work_total=Decimal("100.0000"),
+        work_done=Decimal("20.0000"),
+        status=TaskStatus.IN_PROGRESS,
+    )
+    Assignment.objects.create(task=other_task, employee=emp_b)
+
+    for task in (task_be, task_fe):
+        task.work_done = task.work_total
+        task.status = TaskStatus.DONE
+        task.save(update_fields=["work_done", "status"])
+    project_1.progress = Decimal("100.0000")
+    project_1.quality = Decimal("40.00")
+    project_1.save(update_fields=["progress", "quality"])
+
+    response = auth_client.post(f"/api/projects/{project_1.id}/submit/")
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data["result"] == "rework_required"
+
+    emp_a.refresh_from_db()
+    emp_b.refresh_from_db()
+    task_be.refresh_from_db()
+    task_fe.refresh_from_db()
+
+    assert emp_a.availability == EmployeeAvailability.BUSY
+    assert task_be.status == TaskStatus.IN_PROGRESS
+    assert emp_b.availability == EmployeeAvailability.BUSY
+    assert not Assignment.objects.filter(task=task_fe, employee=emp_b).exists()
+    assert task_fe.status == TaskStatus.TODO

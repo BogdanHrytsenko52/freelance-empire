@@ -8,7 +8,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from companies.models import Company
 from employees.models import Employee, EmployeeAvailability
 from finances.models import Transaction, TransactionType
-from projects.models import Project, ProjectStatus, TaskStatus
+from projects.models import Project, ProjectStatus, TaskStatus, Assignment
 from simulation.calendar import current_game_day, get_clock
 
 from .models import (
@@ -74,6 +74,31 @@ def _apply_progress_to_tasks(
 
         task.save(update_fields=["work_done", "status"])
 
+        if task.status == TaskStatus.DONE:
+            assigned_ids = list(
+                task.assignments.values_list("employee_id", flat=True)
+            )
+            if assigned_ids:
+                busy_employees = Employee.objects.select_for_update().filter(
+                    pk__in=assigned_ids,
+                    availability=EmployeeAvailability.BUSY,
+                )
+                for emp in busy_employees:
+                    has_other_active_tasks = (
+                        Assignment.objects.filter(
+                            employee=emp,
+                            task__project__status__in=[
+                                ProjectStatus.ACTIVE,
+                                ProjectStatus.REWORK,
+                            ],
+                        )
+                        .exclude(task__status=TaskStatus.DONE)
+                        .exists()
+                    )
+                    if not has_other_active_tasks:
+                        emp.availability = EmployeeAvailability.AVAILABLE
+                        emp.save(update_fields=["availability"])
+
     total_work = sum((t.work_total for t in tasks), Decimal("0"))
     total_done = sum((t.work_done for t in tasks), Decimal("0"))
     if total_work > Decimal("0"):
@@ -87,6 +112,7 @@ def _apply_single_effect(
     *,
     company: Company,
     effect: EventEffect,
+    event_id: int,
     event_title: str,
     game_day: int,
 ) -> AppliedEffectSummary:
@@ -105,6 +131,7 @@ def _apply_single_effect(
                 type=tx_type,
                 description=effect.description or f"Івент «{event_title}»",
                 game_day=max(1, game_day),
+                idempotency_key=f"event:{event_id}:effect:{effect.pk}",
             )
         return {
             "effect_type": effect.effect_type,
@@ -243,6 +270,7 @@ def choose_event_option(
             summary = _apply_single_effect(
                 company=locked_company,
                 effect=effect,
+                event_id=event.pk,
                 event_title=event.template.title,
                 game_day=max(1, game_day),
             )

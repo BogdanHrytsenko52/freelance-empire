@@ -24,7 +24,7 @@ from events.models import (
 from events.services import DEFAULT_SICK_DAYS
 from finances.models import Transaction, TransactionType
 from notifications.models import Notification, NotificationType
-from projects.models import Project, ProjectStatus, ProjectTask, TaskStatus
+from projects.models import Assignment, Project, ProjectStatus, ProjectTask, TaskStatus
 
 
 def _extract_results(data):
@@ -519,9 +519,101 @@ def test_transaction_idempotency_key_unique_and_allows_nulls(company):
             idempotency_key="salary:company:1:day:1",
         )
 
+@pytest.mark.django_db
+def test_choose_event_balance_sets_idempotency_key(auth_client, company, monkeypatch):
+    monkeypatch.setattr("events.services.current_game_day", lambda _clock: 4)
+
+    event, choice = _make_event_setup(company=company, code="ev_idem", expires_day=10)
+    effect = EventEffect.objects.create(
+        choice=choice,
+        effect_type=EventEffectType.BALANCE,
+        value=Decimal("-1200.00"),
+        description="Позапланові витрати",
+    )
+
+    response = auth_client.post(
+        f"/api/events/{event.id}/choose/",
+        {"choice_id": choice.id},
+        format="json",
+    )
+    assert response.status_code == status.HTTP_200_OK
+    assert Transaction.objects.filter(
+        company=company,
+        idempotency_key=f"event:{event.id}:effect:{effect.id}",
+        type=TransactionType.EVENT_COST,
+        amount=Decimal("-1200.00"),
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_choose_event_task_progress_completing_task_releases_busy_employee(
+    auth_client,
+    company,
+    monkeypatch,
+):
+    monkeypatch.setattr("events.services.current_game_day", lambda _clock: 3)
+
+    contract = Contract.objects.create(
+        company=company,
+        client_name="Client",
+        title="Fast App",
+        description="App",
+        budget=Decimal("20000.00"),
+        difficulty=1,
+        deadline=20,
+        status=ContractStatus.ACCEPTED,
+    )
+    project = Project.objects.create(
+        company=company,
+        contract=contract,
+        status=ProjectStatus.ACTIVE,
+        progress=Decimal("80.0000"),
+        quality=Decimal("75.00"),
+        deadline=20,
+    )
+    task = ProjectTask.objects.create(
+        project=project,
+        title="API",
+        required_specialization=Specialization.BACKEND,
+        work_total=Decimal("100.0000"),
+        work_done=Decimal("80.0000"),
+        status=TaskStatus.IN_PROGRESS,
+    )
+    employee = Employee.objects.create(
+        company=company,
+        name="Backend Worker",
+        specialization=Specialization.BACKEND,
+        level=EmployeeLevel.MIDDLE,
+        salary=Decimal("3000.00"),
+        availability=EmployeeAvailability.BUSY,
+    )
+    Assignment.objects.create(task=task, employee=employee)
+
+    event, choice = _make_event_setup(
+        company=company,
+        code="ev_finish_task",
+        expires_day=10,
+    )
+    EventEffect.objects.create(
+        choice=choice,
+        effect_type=EventEffectType.TASK_PROGRESS,
+        value=Decimal("25.00"),
+    )
+
+    response = auth_client.post(
+        f"/api/events/{event.id}/choose/",
+        {"choice_id": choice.id},
+        format="json",
+    )
+    assert response.status_code == status.HTTP_200_OK
+
+    task.refresh_from_db()
+    employee.refresh_from_db()
+    assert task.status == TaskStatus.DONE
+    assert task.work_done == Decimal("100.0000")
+    assert employee.availability == EmployeeAvailability.AVAILABLE
 
 # NOTIFICATIONS
-
 
 @pytest.mark.django_db
 def test_notifications_list_filters_and_mark_read_idempotent(

@@ -65,8 +65,40 @@ def fire_employee(*, employee: Employee) -> None:
 
     if locked_employee.availability == EmployeeAvailability.BUSY:
         raise ValidationError(
-            "Неможливо звільнити працівника, поки він призначений на завдання. "
-            "Спочатку зніміть його із завдання."
+            "Неможливо звільнити працівника, поки він призначений на завдання"
+            "Спочатку зніміть його із завдання"
+        )
+
+    skills_dict = {
+        skill.skill_type: skill.value for skill in locked_employee.skills.all()
+    }
+
+    existing_candidate = (
+        Candidate.objects.select_for_update()
+        .filter(
+            name=locked_employee.name,
+            specialization=locked_employee.specialization,
+            is_available=False,
+        )
+        .first()
+    )
+
+    if existing_candidate is not None:
+        existing_candidate.level = locked_employee.level
+        existing_candidate.expected_salary = locked_employee.salary
+        existing_candidate.skills = skills_dict
+        existing_candidate.is_available = True
+        existing_candidate.save(
+            update_fields=["level", "expected_salary", "skills", "is_available"]
+        )
+    else:
+        Candidate.objects.create(
+            name=locked_employee.name,
+            specialization=locked_employee.specialization,
+            level=locked_employee.level,
+            expected_salary=locked_employee.salary,
+            skills=skills_dict,
+            is_available=True,
         )
 
     locked_employee.delete()

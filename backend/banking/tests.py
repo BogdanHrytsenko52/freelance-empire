@@ -66,8 +66,9 @@ class BankingModuleTests(APITestCase):
         )
 
     def test_scheduled_and_early_loan_repayment(self):
-        loan = issue_loan(self.company1, amount=Decimal("10000.00"), term_days=4, current_game_day=1)
-
+        loan = issue_loan(
+            self.company1, amount=Decimal("10000.00"), term_days=4, current_game_day=1
+        )
 
         report = process_loan_payments_for_day(game_day=2)
         self.assertEqual(report["paid_count"], 1)
@@ -75,7 +76,6 @@ class BankingModuleTests(APITestCase):
         loan.refresh_from_db()
         self.assertEqual(loan.payments.filter(status=PaymentStatus.PAID).count(), 1)
         self.assertLess(loan.remaining_balance, loan.total_payable)
-
 
         self.client.force_authenticate(user=self.user1)
         repay_resp = self.client.post(
@@ -89,7 +89,6 @@ class BankingModuleTests(APITestCase):
         self.assertEqual(loan.status, LoanStatus.PAID_OFF)
         self.assertEqual(loan.remaining_balance, Decimal("0.00"))
 
-
     def test_loan_rejection_conditions(self):
         self.client.force_authenticate(user=self.user1)
 
@@ -100,8 +99,12 @@ class BankingModuleTests(APITestCase):
         )
         self.assertEqual(over_limit.status_code, status.HTTP_400_BAD_REQUEST)
 
-        issue_loan(self.company1, amount=Decimal("5000.00"), term_days=4, current_game_day=1)
-        issue_loan(self.company1, amount=Decimal("5000.00"), term_days=4, current_game_day=1)
+        issue_loan(
+            self.company1, amount=Decimal("5000.00"), term_days=4, current_game_day=1
+        )
+        issue_loan(
+            self.company1, amount=Decimal("5000.00"), term_days=4, current_game_day=1
+        )
 
         third_loan = self.client.post(
             "/api/banking/loans/apply/",
@@ -111,7 +114,9 @@ class BankingModuleTests(APITestCase):
         self.assertEqual(third_loan.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_overdue_payment_and_penalty(self):
-        loan = issue_loan(self.company1, amount=Decimal("10000.00"), term_days=3, current_game_day=1)
+        loan = issue_loan(
+            self.company1, amount=Decimal("10000.00"), term_days=3, current_game_day=1
+        )
         self.company1.balance = Decimal("0.00")
         self.company1.save(update_fields=["balance"])
 
@@ -127,7 +132,9 @@ class BankingModuleTests(APITestCase):
         self.assertGreater(first_payment.penalty_amount, Decimal("0.00"))
 
     def test_prevent_double_charge_same_day(self):
-        issue_loan(self.company1, amount=Decimal("10000.00"), term_days=4, current_game_day=1)
+        issue_loan(
+            self.company1, amount=Decimal("10000.00"), term_days=4, current_game_day=1
+        )
         self.company1.refresh_from_db()
         balance_before = self.company1.balance
 
@@ -145,7 +152,9 @@ class BankingModuleTests(APITestCase):
         self.assertEqual(balance_after_first, balance_after_second)
 
     def test_cannot_access_or_repay_other_player_loan(self):
-        loan_user1 = issue_loan(self.company1, amount=Decimal("8000.00"), term_days=3, current_game_day=1)
+        loan_user1 = issue_loan(
+            self.company1, amount=Decimal("8000.00"), term_days=3, current_game_day=1
+        )
 
         self.client.force_authenticate(user=self.user2)
         get_resp = self.client.get(f"/api/banking/loans/{loan_user1.id}/")

@@ -20,14 +20,16 @@ from .services import (
     repay_loan_early,
 )
 
-_LOAN_ID_PARAM = [
-    OpenApiParameter("id", OpenApiTypes.INT, OpenApiParameter.PATH)
-]
+_LOAN_ID_PARAM = [OpenApiParameter("id", OpenApiTypes.INT, OpenApiParameter.PATH)]
 
 
 @extend_schema_view(
     retrieve=extend_schema(parameters=_LOAN_ID_PARAM),
-    repay=extend_schema(request=None, responses=LoanSerializer, parameters=_LOAN_ID_PARAM),
+    repay=extend_schema(
+        request=LoanRepaySerializer,
+        responses=LoanSerializer,
+        parameters=_LOAN_ID_PARAM,
+    ),
 )
 class LoanViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = LoanSerializer

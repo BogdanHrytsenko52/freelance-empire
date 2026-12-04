@@ -1,11 +1,18 @@
-from rest_framework import generics, permissions, status
-from rest_framework.views import APIView
-from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema
+from rest_framework import generics, permissions, status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from common.integrations import get_user_company
+from competitors.models import CompetitorSpecialization
+
 from .models import MarketSnapshot
-from .serializers import MarketSnapshotSerializer, CompetitionEvaluateSerializer
-from .services import update_market_for_day, simulate_contract_competition
+from .serializers import (
+    CompetitionEvaluateResponseSerializer,
+    CompetitionEvaluateSerializer,
+    MarketSnapshotSerializer,
+)
+from .services import simulate_contract_competition, update_market_for_day
 
 
 class CurrentMarketView(APIView):
@@ -28,9 +35,13 @@ class MarketHistoryListView(generics.ListAPIView):
 class MarketCompetitionView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    @extend_schema(request=CompetitionEvaluateSerializer)
+    @extend_schema(
+        request=CompetitionEvaluateSerializer,
+        responses=CompetitionEvaluateResponseSerializer,
+    )
     def post(self, request):
         from django.shortcuts import get_object_or_404
+
         from common.integrations import get_current_game_day
         from contracts.models import Contract
 
@@ -49,7 +60,10 @@ class MarketCompetitionView(APIView):
         if contract_id is not None:
             contract = get_object_or_404(Contract, pk=contract_id)
             if not category:
-                category = getattr(contract, "category", None) or CompetitorSpecialization.FULL_STACK
+                category = (
+                    getattr(contract, "category", None)
+                    or CompetitorSpecialization.FULL_STACK
+                )
 
         result = simulate_contract_competition(
             player_company=company,

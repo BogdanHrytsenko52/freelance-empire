@@ -1,6 +1,6 @@
 from decimal import Decimal
+
 from django.db import models
-from competitors.models import CompetitorSpecialization
 
 
 class MarketCondition(models.TextChoices):

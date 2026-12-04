@@ -6,7 +6,13 @@ from enum import StrEnum
 from typing import Iterable
 
 from .economy import calculate_contract_payment, money
-from .productivity import EVENT_MODIFIERS, SKILL_FACTORS, SPECIALIZATION_FACTORS, work, event_factor
+from .productivity import (
+    EVENT_MODIFIERS,
+    SKILL_FACTORS,
+    SPECIALIZATION_FACTORS,
+    event_factor,
+    work,
+)
 
 QUALITY_BASE = Decimal("40")
 QUALITY_SKILL_WEIGHT = Decimal("25")

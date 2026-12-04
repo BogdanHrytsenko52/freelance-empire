@@ -10,6 +10,7 @@ import { useToast } from '../components/Toast'
 import { toApiError } from '../api/client'
 import { acceptContract, getChat, getContract, sendChatMessage } from '../features/contracts/contractsApi'
 import { useResource } from '../hooks/useResource'
+import { describeAcceptError } from '../utils/contractErrors'
 import { contractTerm } from '../utils/format'
 import { formatMoney } from '../utils/money'
 import { getGameState } from '../features/game/gameApi'
@@ -64,8 +65,9 @@ export default function ContractChatPage() {
       toast.success('Умови прийнято, проєкт створено')
       navigate(`/projects/${project.id}`)
     } catch (err) {
-      toast.error(toApiError(err).message)
+      toast.error(describeAcceptError(err))
       setConfirming(false)
+      void contract.refresh()
     } finally {
       setAccepting(false)
     }
@@ -80,7 +82,7 @@ export default function ContractChatPage() {
   const state = chat.data
   const open = c.status === 'available' || c.status === 'negotiating'
   const budget = state.proposal?.budget ?? c.budget
-  const term = contractTerm(c, undefined, state.proposal?.deadline)
+  const term = contractTerm(c, today, state.proposal?.deadline)
 
   return (
     <div className="flex h-[calc(100vh-6rem)] min-h-[480px] flex-col gap-4 lg:flex-row">

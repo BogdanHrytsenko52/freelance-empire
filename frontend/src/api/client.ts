@@ -63,6 +63,10 @@ function extractMessage(data: unknown): string | undefined {
     for (const key of ['detail', 'message', 'error']) if (typeof d[key] === 'string') return d[key] as string
     const nf = d.non_field_errors
     if (Array.isArray(nf) && typeof nf[0] === 'string') return nf[0]
+    // DRF-помилки полів: { field: ["текст"] } — показуємо перший текст, щоб не лишався загальний «Request failed».
+    for (const value of Object.values(d)) {
+      if (Array.isArray(value) && typeof value[0] === 'string') return value[0]
+    }
   }
   return undefined
 }

@@ -36,6 +36,7 @@ export interface Employee {
   salary: Money
   productivity: number
   is_available: boolean
+  availability?: 'available' | 'busy' | 'sick'
   hired_at: string
   skills: EmployeeSkill[]
 }
@@ -63,7 +64,8 @@ export interface Contract {
   created_at: string
   accepted_at: string | null
 
-  duration_days?: number
+  /** Лише в мок-режимі. На реальному беку для відкритих контрактів тривалість = deadline. */
+  duration_days?: number | null
 }
 
 export interface ProjectTask {
@@ -84,6 +86,8 @@ export interface Project {
   quality?: DecimalValue
   deadline: number
   tasks: ProjectTask[]
+  created_at?: string
+  completed_at?: string | null
 }
 
 export interface Transaction {
@@ -113,7 +117,6 @@ export interface GameEvent {
   created_at: string
   resolved_at: string | null
   chosen_option_id?: number | null
-  chosen_choice_id?: number | null
   applied_effects?: AppliedEventEffect[]
   outcome?: string[]
 }
@@ -180,17 +183,22 @@ export interface FinanceDaily {
   game_day: number
   income: Money
   expenses: Money
+  net: Money
 }
 
+// Відповідь GET /companies/me/finance/ (CompanyFinanceSummary в OpenAPI).
 export interface FinanceSummary {
-  income: Money
-  expenses: Money
-  profit: Money
-  daily: FinanceDaily[]
+  balance: Money
+  total_income: Money
+  total_expenses: Money
+  net_profit: Money
+  daily_stats: FinanceDaily[]
 }
 
 export interface GameState {
   game_day: number
+  last_processed_day?: number
+  next_tick_at?: string
 }
 
 export type MarketCondition = 'recession' | 'stable' | 'growth' | 'boom'

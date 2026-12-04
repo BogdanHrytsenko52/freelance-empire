@@ -89,16 +89,21 @@ class SimulationOperation(models.Model):
 
 class WorkContribution(models.Model):
     """Immutable quality evidence survives unassignment and employee dismissal."""
+
     task = models.ForeignKey("projects.ProjectTask", on_delete=models.CASCADE)
-    employee = models.ForeignKey("employees.Employee", null=True, on_delete=models.SET_NULL)
+    employee = models.ForeignKey(
+        "employees.Employee", null=True, on_delete=models.SET_NULL
+    )
     game_day = models.PositiveIntegerField()
     work = models.DecimalField(max_digits=10, decimal_places=4)
     quality = models.DecimalField(max_digits=7, decimal_places=4)
 
     class Meta:
-        constraints = [models.UniqueConstraint(
-            fields=["task", "employee", "game_day"], name="simulation_work_once"
-        )]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["task", "employee", "game_day"], name="simulation_work_once"
+            )
+        ]
 
     def __str__(self) -> str:
         return f"WorkContribution(task={self.task_id}, day={self.game_day}, work={self.work})"

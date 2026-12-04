@@ -78,7 +78,7 @@ export function tick(d: MockDB) {
 
   const load = new Map<number, number>()
   for (const p of d.projects) {
-    if (p.status !== 'in_progress') continue
+    if (p.status !== 'active') continue
     for (const t of p.tasks) {
       if (t.status === 'done') continue
       for (const id of t.assignee_ids) load.set(id, (load.get(id) ?? 0) + 1)
@@ -86,7 +86,7 @@ export function tick(d: MockDB) {
   }
 
   for (const p of d.projects) {
-    if (p.status !== 'in_progress') continue
+    if (p.status !== 'active') continue
     const contract = d.contracts.find((c) => c.id === p.contract_id)
     const title = contract?.title ?? 'Проєкт'
 
@@ -144,7 +144,7 @@ export function tick(d: MockDB) {
       d.events.push({
         id, title: t.title, description: t.description, kind: t.kind, status: 'pending',
         choices: t.choices.map((c, i) => ({ id: i + 1, text: c.text })),
-        created_at: nowIso(), resolved_at: null, chosen_choice_id: null, outcome: [],
+        created_at: nowIso(), resolved_at: null, chosen_option_id: null, outcome: [],
       })
       d.eventMeta[id] = { key: t.key, day }
       notify(d, 'new_event', 'Нова подія', t.title)

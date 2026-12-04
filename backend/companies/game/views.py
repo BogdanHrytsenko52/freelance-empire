@@ -12,6 +12,7 @@ class GameStateView(APIView):
         company = getattr(request.user, "company", None)
         if company is None:
             from companies.models import Company
+
             company = Company.objects.filter(owner=request.user).first()
 
         if company is not None:

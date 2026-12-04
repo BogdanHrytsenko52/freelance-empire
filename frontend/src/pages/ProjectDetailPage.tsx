@@ -17,7 +17,7 @@ import KanbanBoard from '../features/projects/KanbanBoard'
 import { assignEmployee, getProject, submitProject, unassignEmployee } from '../features/projects/projectsApi'
 import { useResource } from '../hooks/useResource'
 import type { SubmitResult } from '../types'
-import { describeDeadline } from '../utils/format'
+import { describeDeadline, formatFixed2, isActiveProject } from '../utils/format'
 import { formatMoney } from '../utils/money'
 
 export default function ProjectDetailPage() {
@@ -69,10 +69,9 @@ async function submit() {
   const p = project.data
   const today = game.data?.game_day
   const allDone = p.tasks.length > 0 && p.tasks.every((t) => t.status === 'done')
-  const active = ['in_progress', 'active', 'rework'].includes(p.status)
+  const active = isActiveProject(p)
   const overdue = active && today !== undefined && p.deadline < today
   const progressValue = Number(p.progress ?? 0)
-  const qualityValue = Number(p.quality ?? 0)
 
   return (
     <div className="flex flex-col gap-6">
@@ -94,11 +93,11 @@ async function submit() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card>
           <p className="text-xs uppercase tracking-wide text-muted">Загальний прогрес</p>
-          <p className="mt-1 text-2xl font-semibold">{progressValue}%</p>
+          <p className="mt-1 text-2xl font-semibold">{formatFixed2(progressValue)}%</p>
           <div className="mt-2"><ProgressBar value={progressValue} label="Загальний прогрес проєкту" /></div>
         </Card>
-        <StatCard label="Дедлайн" value={`День ${p.deadline}`} hint={describeDeadline(p.deadline, today)} tone={overdue ? 'danger' : 'default'} />
-        <StatCard label="Якість" value={`${qualityValue}/100`} />
+        <StatCard label="Дедлайн" value={`День ${p.deadline}`} hint={active ? describeDeadline(p.deadline, today) : undefined} tone={overdue ? 'danger' : 'default'} />
+        <StatCard label="Якість" value={`${formatFixed2(p.quality)}/100`} />
         <StatCard label="Бюджет" value={formatMoney(p.contract.budget)} />
       </div>
 
@@ -132,7 +131,7 @@ async function submit() {
           {result.message && <p className="text-sm">{result.message}</p>}
           <dl className="mt-3 grid grid-cols-2 gap-y-1 text-sm">
             <dt className="text-muted">Результат</dt><dd>{result.result}</dd>
-            <dt className="text-muted">Якість</dt><dd>{result.quality}/100</dd>
+            <dt className="text-muted">Якість</dt><dd>{formatFixed2(result.quality)}/100</dd>
             <dt className="text-muted">Виплата</dt><dd className="font-medium text-success">{formatMoney(result.payout)}</dd>
             <dt className="text-muted">Репутація</dt><dd>{result.reputation_change > 0 ? '+' : ''}{result.reputation_change}</dd>
           </dl>

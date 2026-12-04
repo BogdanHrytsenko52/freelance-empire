@@ -5,9 +5,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import ContractChatPage from './ContractChatPage'
 import * as contractsApi from '../features/contracts/contractsApi'
+import * as gameApi from '../features/game/gameApi'
 import type { ChatState, Contract } from '../types'
 
 vi.mock('../features/contracts/contractsApi')
+vi.mock('../features/game/gameApi')
 
 const contract: Contract = {
   id: 5, client: { name: 'Марина Кравець' }, title: 'Корпоративний сайт', description: 'Сайт.', budget: '65000.00',
@@ -36,6 +38,7 @@ describe('ContractChatPage', () => {
     vi.resetAllMocks()
     vi.mocked(contractsApi.getContract).mockResolvedValue(contract)
     vi.mocked(contractsApi.getChat).mockResolvedValue(initial)
+    vi.mocked(gameApi.getGameState).mockResolvedValue({ game_day: 50 })
   })
 
   it('відображає історію діалогу та поточну пропозицію', async () => {
@@ -80,5 +83,19 @@ describe('ContractChatPage', () => {
     await user.click(screen.getByRole('button', { name: 'Прийняти' }))
     expect(contractsApi.acceptContract).toHaveBeenCalledWith(5)
     expect(await screen.findByRole('heading', { name: 'Проєкт' })).toBeInTheDocument()
+  })
+
+  it('для відкритого контракту показує тривалість, а не «прострочено»', async () => {
+    vi.mocked(contractsApi.getContract).mockResolvedValue({ ...contract, deadline: 12 })
+    setup()
+    expect(await screen.findByText('12 дн. на виконання')).toBeInTheDocument()
+    expect(screen.queryByText(/прострочено/)).not.toBeInTheDocument()
+  })
+
+  it('додає до тривалості дні, погоджені в переговорах', async () => {
+    vi.mocked(contractsApi.getContract).mockResolvedValue({ ...contract, deadline: 12 })
+    vi.mocked(contractsApi.getChat).mockResolvedValue({ ...initial, proposal: { budget: '70000.00', deadline: 15 } })
+    setup()
+    expect(await screen.findByText('15 дн. на виконання')).toBeInTheDocument()
   })
 })

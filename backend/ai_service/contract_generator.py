@@ -1,4 +1,3 @@
-
 """Validated creative contract text with diverse local fallback."""
 
 import json
@@ -9,7 +8,6 @@ from random import choice
 from .groq_client import AiUnavailableError, GroqClient
 from .prompts import CONTRACT_SYSTEM_PROMPT
 from .validators import AiValidationError
-
 
 logger = logging.getLogger(__name__)
 
@@ -188,9 +186,7 @@ def parse_contract_text(
     try:
         value = json.loads(raw)
     except json.JSONDecodeError as error:
-        raise AiValidationError(
-            "Contract text is not JSON."
-        ) from error
+        raise AiValidationError("Contract text is not JSON.") from error
 
     expected = {
         "title",
@@ -203,50 +199,31 @@ def parse_contract_text(
     }
 
     if not isinstance(value, dict) or set(value) != expected:
-        raise AiValidationError(
-            "Contract text schema is invalid."
-        )
+        raise AiValidationError("Contract text schema is invalid.")
 
     if value["npc_personality"] not in PERSONALITIES:
-        raise AiValidationError(
-            "Invalid NPC personality."
-        )
+        raise AiValidationError("Invalid NPC personality.")
 
     requirements = value["requirements"]
 
-    if (
-        not isinstance(requirements, list)
-        or not 1 <= len(requirements) <= 8
-    ):
-        raise AiValidationError(
-            "Requirements must be a list of 1 to 8 strings."
-        )
+    if not isinstance(requirements, list) or not 1 <= len(requirements) <= 8:
+        raise AiValidationError("Requirements must be a list of 1 to 8 strings.")
 
     texts = [
-        value[key]
-        for key in expected
-        if key not in ("requirements", "npc_personality")
+        value[key] for key in expected if key not in ("requirements", "npc_personality")
     ]
 
     if any(
-        not isinstance(text, str)
-        or not text.strip()
-        or len(text) > 1000
+        not isinstance(text, str) or not text.strip() or len(text) > 1000
         for text in texts
     ):
-        raise AiValidationError(
-            "Contract contains invalid text fields."
-        )
+        raise AiValidationError("Contract contains invalid text fields.")
 
     if any(
-        not isinstance(item, str)
-        or not item.strip()
-        or len(item) > 300
+        not isinstance(item, str) or not item.strip() or len(item) > 300
         for item in requirements
     ):
-        raise AiValidationError(
-            "Contract contains invalid requirements."
-        )
+        raise AiValidationError("Contract contains invalid requirements.")
 
     return ContractText(
         title=value["title"].strip(),
@@ -254,15 +231,12 @@ def parse_contract_text(
         client_story=value["client_story"].strip(),
         company_name=value["company_name"].strip(),
         client_name=value["client_name"].strip(),
-        requirements=tuple(
-            item.strip() for item in requirements
-        ),
+        requirements=tuple(item.strip() for item in requirements),
         npc_personality=value["npc_personality"],
     )
 
 
 class ContractTextGenerator:
-
     def __init__(self, client: GroqClient):
         self.client = client
 
@@ -274,9 +248,7 @@ class ContractTextGenerator:
     ) -> ContractText:
 
         if category not in CATEGORIES:
-            raise AiValidationError(
-                "Unknown contract category."
-            )
+            raise AiValidationError("Unknown contract category.")
 
         try:
             raw = self.client.complete(
@@ -305,15 +277,13 @@ class ContractTextGenerator:
 
         except AiUnavailableError as error:
             logger.warning(
-                "Contract provider unavailable: %s. "
-                "Using local fallback.",
+                "Contract provider unavailable: %s. Using local fallback.",
                 error,
             )
 
         except AiValidationError as error:
             logger.warning(
-                "Contract validation failed: %s. "
-                "Using local fallback.",
+                "Contract validation failed: %s. Using local fallback.",
                 error,
             )
 

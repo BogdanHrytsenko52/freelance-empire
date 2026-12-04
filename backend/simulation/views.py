@@ -1,4 +1,5 @@
 """Authenticated projection of the authoritative global clock."""
+
 from datetime import timedelta
 
 from django.conf import settings
@@ -24,10 +25,13 @@ class GameStateView(APIView):
     def get(self, request):
         clock = get_clock()
         day = current_game_day(clock)
-        return Response(GameStateSerializer({
-            "game_day": day,
-            "last_processed_day": clock.last_processed_day,
-            "next_tick_at": clock.started_at + timedelta(
-                seconds=day * settings.GAME_DAY_DURATION_SECONDS
-            ),
-        }).data)
+        return Response(
+            GameStateSerializer(
+                {
+                    "game_day": day,
+                    "last_processed_day": clock.last_processed_day,
+                    "next_tick_at": clock.started_at
+                    + timedelta(seconds=day * settings.GAME_DAY_DURATION_SECONDS),
+                }
+            ).data
+        )

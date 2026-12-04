@@ -5,12 +5,12 @@ import Loading from '../components/Loading'
 import Modal, { ConfirmDialog } from '../components/Modal'
 import { EmptyState, ErrorState, PageHeader } from '../components/PageState'
 import { useToast } from '../components/Toast'
-import { toApiError } from '../api/client'
 import ContractCard from '../features/contracts/ContractCard'
 import { acceptContract, getContracts } from '../features/contracts/contractsApi'
 import { getGameState } from '../features/game/gameApi'
 import { useResource } from '../hooks/useResource'
 import type { Contract } from '../types'
+import { describeAcceptError } from '../utils/contractErrors'
 import { contractTerm, difficultyStars } from '../utils/format'
 import { formatMoney } from '../utils/money'
 
@@ -30,7 +30,7 @@ export default function ContractsPage() {
   const [accepting, setAccepting] = useState(false)
 
   const contracts = useResource(getContracts, { interval: 20000 })
-  const game = useResource(() => getGameState().catch(() => null))
+  const game = useResource(() => getGameState().catch(() => null), { interval: 20000 })
   const today = game.data?.game_day
 
   async function accept() {
@@ -41,7 +41,7 @@ export default function ContractsPage() {
       toast.success('Контракт прийнято, проєкт створено')
       navigate(`/projects/${project.id}`)
     } catch (e) {
-      toast.error(toApiError(e).message)
+      toast.error(describeAcceptError(e))
       setToAccept(null)
       void contracts.refresh()
     } finally {

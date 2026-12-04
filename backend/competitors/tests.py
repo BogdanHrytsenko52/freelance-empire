@@ -1,11 +1,12 @@
 import random
 from decimal import Decimal
+
 from django.contrib.auth import get_user_model
-from rest_framework.test import APITestCase
 from rest_framework import status
+from rest_framework.test import APITestCase
 
 from .models import CompetitorCompany, CompetitorDayLog
-from .services import seed_competitors, process_competitors_game_day
+from .services import process_competitors_game_day, seed_competitors
 
 User = get_user_model()
 
@@ -21,9 +22,8 @@ class CompetitorsModuleTests(APITestCase):
             username="npc_admin",
             email="npc_admin@example.com",
             password="Password123!",
-            is_staff=True,
+            role="admin",
         )
-
 
     def test_seed_competitors_success(self):
         created = seed_competitors(count=25, rng=random.Random(42))
@@ -32,7 +32,9 @@ class CompetitorsModuleTests(APITestCase):
 
     def test_competitors_game_day_development(self):
         created = seed_competitors(count=20, rng=random.Random(10))
-        initial_state = {c.id: (c.balance, c.reputation, c.completed_contracts) for c in created}
+        initial_state = {
+            c.id: (c.balance, c.reputation, c.completed_contracts) for c in created
+        }
 
         report = process_competitors_game_day(
             game_day=1,
@@ -56,7 +58,6 @@ class CompetitorsModuleTests(APITestCase):
         resp = self.client.post("/api/competitors/seed/")
         self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
 
-
     def test_seed_competitors_invalid_count(self):
         with self.assertRaises(ValueError):
             seed_competitors(count=15)
@@ -79,10 +80,14 @@ class CompetitorsModuleTests(APITestCase):
         seed_competitors(count=20, rng=random.Random(7))
 
         first = process_competitors_game_day(game_day=3, rng=random.Random(7))
-        balances_after_first = {c.id: c.balance for c in CompetitorCompany.objects.all()}
+        balances_after_first = {
+            c.id: c.balance for c in CompetitorCompany.objects.all()
+        }
 
         second = process_competitors_game_day(game_day=3, rng=random.Random(7))
-        balances_after_second = {c.id: c.balance for c in CompetitorCompany.objects.all()}
+        balances_after_second = {
+            c.id: c.balance for c in CompetitorCompany.objects.all()
+        }
 
         self.assertFalse(first["already_processed"])
         self.assertTrue(second["already_processed"])

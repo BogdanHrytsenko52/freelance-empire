@@ -48,3 +48,9 @@ describe('unwrapList', () => {
     expect(unwrapList({ count: 1, next: null, previous: null, results: [3] })).toEqual([3])
   })
 })
+
+describe('toApiError: помилки полів', () => {
+  it('бере перше повідомлення першого поля, а не загальний текст axios', () => {
+    expect(toApiError(axiosErr(400, { amount: ['Замало коштів'] })).message).toBe('Замало коштів')
+  })
+})

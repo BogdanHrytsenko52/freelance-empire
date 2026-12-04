@@ -12,14 +12,22 @@ pytestmark = pytest.mark.django_db
 
 
 def operation(company, **overrides):
-    return FinancialOperation(**{
-        "company_identifier": str(company.pk), "amount": Decimal("-100.00"),
-        "operation_key": "salary:1:1", "operation_type": "salary",
-        "description": "Salary", "game_day": 1, **overrides,
-    })
+    return FinancialOperation(
+        **{
+            "company_identifier": str(company.pk),
+            "amount": Decimal("-100.00"),
+            "operation_key": "salary:1:1",
+            "operation_type": "salary",
+            "description": "Salary",
+            "game_day": 1,
+            **overrides,
+        }
+    )
 
 
-@pytest.mark.parametrize("amount", [Decimal("100.25"), Decimal("-100.00"), Decimal("-100001.00")])
+@pytest.mark.parametrize(
+    "amount", [Decimal("100.25"), Decimal("-100.00"), Decimal("-100001.00")]
+)
 def test_apply_and_repeat(company, amount):
     service = FinancialService(ORMFinancialRepository())
     command = operation(company, amount=amount)
@@ -30,10 +38,15 @@ def test_apply_and_repeat(company, amount):
     assert Transaction.objects.count() == 1
 
 
-@pytest.mark.parametrize("change", [
-    {"amount": Decimal("-1")}, {"game_day": 2},
-    {"description": "other"}, {"operation_type": "penalty"},
-])
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"amount": Decimal("-1")},
+        {"game_day": 2},
+        {"description": "other"},
+        {"operation_type": "penalty"},
+    ],
+)
 def test_conflicting_replay_rejected(company, change):
     service = FinancialService(ORMFinancialRepository())
     service.apply(operation(company))

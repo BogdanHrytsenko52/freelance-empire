@@ -10,8 +10,8 @@ from django.db.models import F
 from django.utils import timezone
 
 from .calendar import get_clock, pending_game_days
-from .models import GameClock, GameDayRun
 from .context import processing_day
+from .models import GameClock, GameDayRun
 from .services import (
     GameDataAdapter,
     SimulationIntegrationBlockedError,
@@ -113,7 +113,9 @@ class SimulationEngine:
                 failure = error
             except Exception as error:
                 run.status = GameDayRun.Status.FAILED
-                run.detail = "Game-day execution failed; all gameplay changes rolled back."
+                run.detail = (
+                    "Game-day execution failed; all gameplay changes rolled back."
+                )
                 failure = error
 
             if failure is None:

@@ -1,8 +1,11 @@
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import permissions, status
-from rest_framework.views import APIView
 from rest_framework.response import Response
-from drf_spectacular.utils import extend_schema, OpenApiParameter
+from rest_framework.views import APIView
+
 from common.integrations import get_current_game_day, get_user_company
+
+from .serializers import CompanyAnalyticsResponseSerializer
 from .services import build_company_analytics
 
 
@@ -10,14 +13,17 @@ class CompanyAnalyticsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     @extend_schema(
+        responses=CompanyAnalyticsResponseSerializer,
         parameters=[
             OpenApiParameter(name="forecast_days", type=int, required=False, default=7),
-        ]
+        ],
     )
     def get(self, request):
         company = get_user_company(request.user)
         if not company:
-            return Response({"detail": "Компанію не знайдено."}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": "Компанію не знайдено."}, status=status.HTTP_404_NOT_FOUND
+            )
 
         try:
             forecast_days = int(request.query_params.get("forecast_days", 7))

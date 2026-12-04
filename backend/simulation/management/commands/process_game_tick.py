@@ -5,10 +5,9 @@ import uuid
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
+from simulation.adapters import EmpireGameDataAdapter
 from simulation.engine import SimulationEngine
 from simulation.services import acquire_simulation_lock, release_simulation_lock
-
-from simulation.adapters import EmpireGameDataAdapter
 
 
 class Command(BaseCommand):
@@ -40,9 +39,9 @@ class Command(BaseCommand):
             )
 
         try:
-            result = SimulationEngine(adapter=EmpireGameDataAdapter()).process_pending_days(
-                now=now, max_days=max_days
-            )
+            result = SimulationEngine(
+                adapter=EmpireGameDataAdapter()
+            ).process_pending_days(now=now, max_days=max_days)
         finally:
             release_simulation_lock(owner_id=owner_id)
 

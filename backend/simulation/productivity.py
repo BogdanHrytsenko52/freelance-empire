@@ -75,7 +75,11 @@ def daily_work(worker: WorkerInput) -> Decimal:
 
 
 def event_factor(value: str | Decimal) -> Decimal:
-    result = EVENT_MODIFIERS[value] if isinstance(value, str) and value in EVENT_MODIFIERS else Decimal(value)
+    result = (
+        EVENT_MODIFIERS[value]
+        if isinstance(value, str) and value in EVENT_MODIFIERS
+        else Decimal(value)
+    )
     if not result.is_finite() or result < 0:
         raise ValueError("Event multiplier must be finite and nonnegative.")
     return result

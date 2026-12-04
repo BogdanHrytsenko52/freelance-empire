@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toApiError } from '../api/client'
 
+export const GAME_DAY_CHANGED_EVENT = 'game:day-changed'
+
 interface Options {
-  interval?: number // автооновлення, мс: симуляція йде на сервері, тому дані застарівають
+  interval?: number
   deps?: unknown[]
+  refreshOnDayChange?: boolean
 }
 
-// Завантаження даних з API: стани loading/error, повторне завантаження,
-// тихе оновлення за таймером і при поверненні у вкладку.
-export function useResource<T>(fetcher: () => Promise<T>, { interval, deps = [] }: Options = {}) {
+export function useResource<T>(
+  fetcher: () => Promise<T>,
+  { interval, deps = [], refreshOnDayChange = true }: Options = {},
+) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -27,19 +31,40 @@ export function useResource<T>(fetcher: () => Promise<T>, { interval, deps = [] 
     }
   }, [])
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void load(false) }, [load, ...deps])
 
   useEffect(() => {
-    if (!interval) return
-    const id = setInterval(() => void load(true), interval)
-    const onFocus = () => void load(true)
-    window.addEventListener('focus', onFocus)
-    return () => {
-      clearInterval(id)
-      window.removeEventListener('focus', onFocus)
+    const onFocus = () => {
+      if (!document.hidden) void load(true)
     }
-  }, [interval, load])
+    const onVisibility = () => {
+      if (!document.hidden) void load(true)
+    }
+    const onDayChanged = () => {
+      if (!document.hidden) void load(true)
+    }
+
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisibility)
+    if (refreshOnDayChange) {
+      window.addEventListener(GAME_DAY_CHANGED_EVENT, onDayChanged)
+    }
+
+    const id = interval
+      ? setInterval(() => {
+          if (!document.hidden) void load(true)
+        }, interval)
+      : null
+
+    return () => {
+      if (id) clearInterval(id)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisibility)
+      if (refreshOnDayChange) {
+        window.removeEventListener(GAME_DAY_CHANGED_EVENT, onDayChanged)
+      }
+    }
+  }, [interval, load, refreshOnDayChange])
 
   const reload = useCallback(() => load(false), [load])
   const refresh = useCallback(() => load(true), [load])

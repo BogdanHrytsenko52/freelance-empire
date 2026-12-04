@@ -6,9 +6,11 @@ import Select from '../components/Select'
 import { TRANSACTION_TYPE_LABELS } from '../constants/labels'
 import { getMyCompany } from '../features/company/companyApi'
 import FinanceChart from '../features/finance/FinanceChart'
+import { getEmployees } from '../features/employees/employeesApi'
 import { getFinanceSummary, getTransactions } from '../features/finance/financeApi'
 import { useResource } from '../hooks/useResource'
 import type { TransactionType } from '../types'
+import { describeTransaction } from '../utils/format'
 import { formatMoney } from '../utils/money'
 
 const FILTER_OPTIONS = [
@@ -19,13 +21,14 @@ const FILTER_OPTIONS = [
 export default function FinancePage() {
   const [type, setType] = useState<TransactionType | ''>('')
   const summary = useResource(async () => ({ company: await getMyCompany(), finance: await getFinanceSummary() }), { interval: 20000 })
+  const employees = useResource(() => getEmployees().catch(() => []), { interval: 60000 })
   const txs = useResource(() => getTransactions(type || undefined), { interval: 20000, deps: [type] })
 
   if (summary.loading && !summary.data) return <Loading />
   if (!summary.data) return <ErrorState message={summary.error || 'Не вдалося завантажити дані'} onRetry={() => void summary.reload()} />
 
   const { company, finance } = summary.data
-  const profit = Number(finance.profit)
+  const profit = Number(finance.net_profit)
 
   return (
     <div className="flex flex-col gap-6">
@@ -33,14 +36,14 @@ export default function FinancePage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Баланс" value={formatMoney(company.balance)} tone={Number(company.balance) < 0 ? 'danger' : 'default'} />
-        <StatCard label="Доходи" value={formatMoney(finance.income)} tone="success" />
-        <StatCard label="Витрати" value={formatMoney(finance.expenses)} tone="danger" />
-        <StatCard label="Прибуток" value={formatMoney(finance.profit)} tone={profit >= 0 ? 'success' : 'danger'} />
+        <StatCard label="Доходи" value={formatMoney(finance.total_income)} tone="success" />
+        <StatCard label="Витрати" value={formatMoney(finance.total_expenses)} tone="danger" />
+        <StatCard label="Прибуток" value={formatMoney(finance.net_profit)} tone={profit >= 0 ? 'success' : 'danger'} />
       </div>
 
       <Card>
         <h2 className="mb-3 font-semibold">За ігровими днями</h2>
-        <FinanceChart data={finance.daily} />
+        <FinanceChart data={finance.daily_stats} />
       </Card>
 
       <Card>
@@ -66,7 +69,7 @@ export default function FinancePage() {
                   <tr key={t.id}>
                     <td className="py-2">{t.game_day}</td>
                     <td>{TRANSACTION_TYPE_LABELS[t.type]}</td>
-                    <td className="max-w-xs truncate">{t.description}</td>
+                    <td className="max-w-xs truncate">{describeTransaction(t, employees.data ?? [])}</td>
                     <td className={`text-right ${Number(t.amount) >= 0 ? 'text-success' : 'text-danger'}`}>{formatMoney(t.amount)}</td>
                   </tr>
                 ))}

@@ -4,7 +4,6 @@ from decimal import Decimal
 import pytest
 from django.core.management import call_command
 from django.test import override_settings
-from django.utils import timezone
 from rest_framework.test import APIClient
 
 from companies.models import Company
@@ -13,9 +12,8 @@ from employees.models import Candidate
 from events.models import CompanyEvent, EventTemplate
 from finances.models import Transaction
 from projects.models import Project
-from banking.models import Loan
-from simulation.calendar import get_clock
 from simulation.adapters import EmpireGameDataAdapter
+from simulation.calendar import get_clock
 from simulation.engine import SimulationEngine
 
 
@@ -24,10 +22,20 @@ from simulation.engine import SimulationEngine
 def test_full_gameplay_without_network_or_domain_mocks():
     api = APIClient()
     password = "EndToEnd-Example-8271!"
-    response = api.post("/api/auth/register/", {"username": "journey", "email": "journey@example.com",
-        "password": password, "password_confirm": password}, format="json")
+    response = api.post(
+        "/api/auth/register/",
+        {
+            "username": "journey",
+            "email": "journey@example.com",
+            "password": password,
+            "password_confirm": password,
+        },
+        format="json",
+    )
     assert response.status_code == 201, response.data
-    response = api.post("/api/auth/token/", {"username": "journey", "password": password})
+    response = api.post(
+        "/api/auth/token/", {"username": "journey", "password": password}
+    )
     assert response.status_code == 200, response.data
     api.credentials(HTTP_AUTHORIZATION=f"Bearer {response.data['access']}")
     assert api.post("/api/companies/", {"name": "Journey Studio"}).status_code == 201
@@ -38,8 +46,13 @@ def test_full_gameplay_without_network_or_domain_mocks():
     contract = Contract.objects.get()
     employees = {}
     for spec in ("frontend", "qa"):
-        candidate = Candidate.objects.create(name=f"Senior {spec}", specialization=spec,
-            level="senior", expected_salary=3000, skills={"coding": 90})
+        candidate = Candidate.objects.create(
+            name=f"Senior {spec}",
+            specialization=spec,
+            level="senior",
+            expected_salary=3000,
+            skills={"coding": 90},
+        )
         assert api.get("/api/employees/candidates/").status_code == 200
         response = api.post("/api/employees/hire/", {"candidate_id": candidate.pk})
         assert response.status_code == 201, response.data
@@ -52,10 +65,17 @@ def test_full_gameplay_without_network_or_domain_mocks():
     assert accepted.status_code == 201, accepted.data
     project = Project.objects.get(pk=accepted.data["id"])
     for task in project.tasks.all():
-        response = api.post(f"/api/projects/{project.pk}/assign/", {
-            "task_id": task.pk, "employee_id": employees[task.required_specialization]})
+        response = api.post(
+            f"/api/projects/{project.pk}/assign/",
+            {
+                "task_id": task.pk,
+                "employee_id": employees[task.required_specialization],
+            },
+        )
         assert response.status_code == 200, response.data
-    loan_response = api.post("/api/banking/loans/apply/", {"amount": "5000.00", "term_days": 5})
+    loan_response = api.post(
+        "/api/banking/loans/apply/", {"amount": "5000.00", "term_days": 5}
+    )
     assert loan_response.status_code == 201, loan_response.data
     assert Transaction.objects.filter(type="loan_disbursement", amount=5000).exists()
     engine = SimulationEngine(EmpireGameDataAdapter())
@@ -73,8 +93,13 @@ def test_full_gameplay_without_network_or_domain_mocks():
     assert project.status == "completed"
     assert Transaction.objects.filter(type="contract_payment").count() == 1
     template = EventTemplate.objects.get(code="unexpected_reward")
-    event = CompanyEvent.objects.create(company=company, template=template, started_day=1, expires_day=10)
-    chosen = api.post(f"/api/events/{event.pk}/choose/", {"choice_id": template.choices.get(code="accept").pk})
+    event = CompanyEvent.objects.create(
+        company=company, template=template, started_day=1, expires_day=10
+    )
+    chosen = api.post(
+        f"/api/events/{event.pk}/choose/",
+        {"choice_id": template.choices.get(code="accept").pk},
+    )
     assert chosen.status_code == 200, chosen.data
     company.refresh_from_db()
     before = company.balance
@@ -84,4 +109,6 @@ def test_full_gameplay_without_network_or_domain_mocks():
     assert company.balance == before
     assert Transaction.objects.count() == count
     assert api.get("/api/transactions/").status_code == 200
-    assert company.balance == Decimal("100000") + sum(Transaction.objects.filter(company=company).values_list("amount", flat=True))
+    assert company.balance == Decimal("100000") + sum(
+        Transaction.objects.filter(company=company).values_list("amount", flat=True)
+    )

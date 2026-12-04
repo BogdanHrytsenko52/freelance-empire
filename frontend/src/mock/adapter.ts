@@ -110,9 +110,15 @@ on('get', /^\/companies\/me\/finance\/$/, ({ db }) => {
   const daily = []
   for (let day = Math.max(1, db.game_day - 13); day <= db.game_day; day++) {
     const r = byDay.get(day) ?? { i: 0, e: 0 }
-    daily.push({ game_day: day, income: fromCents(r.i), expenses: fromCents(r.e) })
+    daily.push({ game_day: day, income: fromCents(r.i), expenses: fromCents(r.e), net: fromCents(r.i - r.e) })
   }
-  return { income: fromCents(income), expenses: fromCents(expenses), profit: fromCents(income - expenses), daily }
+  return {
+    balance: db.company?.balance ?? '0.00',
+    total_income: fromCents(income),
+    total_expenses: fromCents(expenses),
+    net_profit: fromCents(income - expenses),
+    daily_stats: daily,
+  }
 })
 
 on('get', /^\/employees\/$/, ({ db, params }) =>
@@ -217,7 +223,7 @@ on('post', /^\/contracts\/(\d+)\/accept\/$/, ({ db, m }) => {
   c.status = 'accepted'
   c.accepted_at = nowIso()
   const project: MockProject = {
-    id: nextId(db), contract_id: c.id, status: 'in_progress', progress: 0, quality: 0, deadline: c.deadline,
+    id: nextId(db), contract_id: c.id, status: 'active', progress: 0, quality: 0, deadline: c.deadline,
     tasks: plan.tasks.map((t) => ({
       id: nextId(db), title: t.title, required_specialization: t.spec, work_total: t.work,
       work_done: 0, status: 'todo' as const, assignee_ids: [] as number[],
@@ -236,7 +242,7 @@ on('post', /^\/projects\/(\d+)\/assign\/$/, ({ db, body, m }) => {
   const e = db.employees.find((x) => x.id === Number(body.employee_id))
   if (!t) throw fail(404, 'Завдання не знайдено')
   if (!e) throw fail(400, 'Працівника не знайдено у вашій компанії')
-  if (p.status !== 'in_progress' || t.status === 'done') throw fail(400, 'Це завдання вже не можна змінювати')
+  if (p.status !== 'active' || t.status === 'done') throw fail(400, 'Це завдання вже не можна змінювати')
   if (t.assignee_ids.includes(e.id)) throw fail(400, 'Працівника вже призначено на це завдання')
   if (specFactor(e.specialization, t.required_specialization) < 0.65) throw fail(400, 'Спеціалізація працівника не підходить для цього завдання')
   t.assignee_ids.push(e.id)
@@ -255,7 +261,7 @@ on('post', /^\/projects\/(\d+)\/unassign\/$/, ({ db, body, m }) => {
 on('post', /^\/projects\/(\d+)\/submit\/$/, ({ db, m }) => {
   const company = requireCompany(db)
   const p = findById(db.projects, m[1], 'Проєкт')
-  if (p.status !== 'in_progress') throw fail(400, 'Проєкт уже здано')
+  if (p.status !== 'active') throw fail(400, 'Проєкт уже здано')
   if (p.tasks.some((t) => t.status !== 'done')) throw fail(400, 'Не можна здати проєкт, поки не виконано всі завдання')
   const contract = findById(db.contracts, p.contract_id, 'Контракт')
   const quality = computeQuality(db, p)
@@ -306,7 +312,7 @@ on('post', /^\/events\/(\d+)\/choose\/$/, ({ db, body, m }) => {
   if (!tpl || !choice) throw new HttpError(400, { choice_id: ['Невірний варіант рішення'] })
   ev.outcome = [choice.outcome, ...applyEffect(db, choice.effect, ev.title)]
   ev.status = 'resolved'
-  ev.chosen_choice_id = Number(body.choice_id)
+  ev.chosen_option_id = Number(body.choice_id)
   ev.resolved_at = nowIso()
   return ev
 })

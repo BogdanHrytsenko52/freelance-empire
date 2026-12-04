@@ -69,12 +69,16 @@ def parse_npc_reply(raw: str, *, bounds: NegotiationBounds) -> NpcReply:
             budget = Decimal(str(budget))
         except (InvalidOperation, ValueError) as error:
             raise AiValidationError("AI proposed budget is invalid.") from error
-        if not budget.is_finite() or not bounds.minimum_budget <= budget <= bounds.maximum_budget:
+        if (
+            not budget.is_finite()
+            or not bounds.minimum_budget <= budget <= bounds.maximum_budget
+        ):
             raise AiValidationError("AI proposed budget is outside server bounds.")
         budget = budget.quantize(Decimal("0.01"))
     deadline = value["proposed_deadline"]
     if deadline is not None and (
-        isinstance(deadline, bool) or not isinstance(deadline, int)
+        isinstance(deadline, bool)
+        or not isinstance(deadline, int)
         or not bounds.minimum_deadline <= deadline <= bounds.maximum_deadline
     ):
         raise AiValidationError("AI proposed deadline is outside server bounds.")

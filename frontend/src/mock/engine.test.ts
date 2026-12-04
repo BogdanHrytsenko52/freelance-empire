@@ -11,7 +11,7 @@ beforeEach(() => {
   d.company = { id: 1, name: 'Test', balance: '100000.00', reputation: 10, level: 1, completed_contracts: 0, created_at: '2026-01-01' }
   d.employees.push({ id: 900, name: 'Тест', specialization: 'frontend', level: 'middle', salary: '30000.00', productivity: 1, is_available: true, hired_at: '2026-01-01', skills: [] })
   d.projects.push({
-    id: 901, contract_id: d.contracts[0].id, status: 'in_progress', progress: 0, quality: 0, deadline: 99,
+    id: 901, contract_id: d.contracts[0].id, status: 'active', progress: 0, quality: 0, deadline: 99,
     tasks: [{ id: 902, title: 'Верстка', required_specialization: 'frontend', work_total: 2, work_done: 0, status: 'todo', assignee_ids: [900] }],
   })
 })

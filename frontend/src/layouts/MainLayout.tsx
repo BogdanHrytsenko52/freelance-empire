@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthContext'
 import { getGameState } from '../features/game/gameApi'
-import { useResource } from '../hooks/useResource'
+import { GAME_DAY_CHANGED_EVENT, useResource } from '../hooks/useResource'
 
 const NAV = [
   { to: '/dashboard', label: 'Дашборд' },
@@ -21,8 +21,18 @@ const NAV = [
 export default function MainLayout() {
   const [open, setOpen] = useState(false)
   const { logout } = useAuth()
-  const game = useResource(getGameState, { interval: 30000 })
+  const game = useResource(getGameState, { interval: 4000, refreshOnDayChange: false })
   const day = game.data?.game_day ?? 1
+  const prevDayRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (game.data?.game_day === undefined) return
+    const currentDay = game.data.game_day
+    if (prevDayRef.current !== null && prevDayRef.current !== currentDay) {
+      window.dispatchEvent(new CustomEvent(GAME_DAY_CHANGED_EVENT, { detail: { gameDay: currentDay } }))
+    }
+    prevDayRef.current = currentDay
+  }, [game.data?.game_day])
 
   return (
     <div className="min-h-screen md:flex">

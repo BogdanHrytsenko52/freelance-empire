@@ -1,15 +1,15 @@
 from decimal import Decimal
+
 from django.contrib.auth import get_user_model
-from rest_framework.test import APITestCase
 from rest_framework import status
+from rest_framework.test import APITestCase
 
 from common.integrations import get_company_model
+
 from .models import Loan, LoanStatus, PaymentStatus
 from .services import (
-    calculate_credit_score,
     issue_loan,
     process_loan_payments_for_day,
-    repay_loan_early,
 )
 
 User = get_user_model()
@@ -127,7 +127,7 @@ class BankingModuleTests(APITestCase):
         self.assertGreater(first_payment.penalty_amount, Decimal("0.00"))
 
     def test_prevent_double_charge_same_day(self):
-        loan = issue_loan(self.company1, amount=Decimal("10000.00"), term_days=4, current_game_day=1)
+        issue_loan(self.company1, amount=Decimal("10000.00"), term_days=4, current_game_day=1)
         self.company1.refresh_from_db()
         balance_before = self.company1.balance
 

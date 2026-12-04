@@ -1,23 +1,62 @@
 import random
-from decimal import Decimal, ROUND_HALF_UP
-from django.db import transaction
-from .models import CompetitorCompany, CompetitorSpecialization, CompetitorDayLog
+from decimal import ROUND_HALF_UP, Decimal
 
+from django.db import transaction
+
+from .models import CompetitorCompany, CompetitorDayLog, CompetitorSpecialization
 
 PREFIXES = [
-    "Nova", "Apex", "Quantum", "Cyber", "Pixel", "Vertex", "Cloud", "Vektor",
-    "Delta", "Orion", "Pulse", "Nexus", "Alpha", "Zenith", "Core", "Byte",
-    "Logic", "Forge", "Spark", "Horizon", "Stratos", "Aether", "Kinetix",
-    "Nebula", "Titan", "Echo", "Prism", "Solis", "Omni", "Vertexa",
+    "Nova",
+    "Apex",
+    "Quantum",
+    "Cyber",
+    "Pixel",
+    "Vertex",
+    "Cloud",
+    "Vektor",
+    "Delta",
+    "Orion",
+    "Pulse",
+    "Nexus",
+    "Alpha",
+    "Zenith",
+    "Core",
+    "Byte",
+    "Logic",
+    "Forge",
+    "Spark",
+    "Horizon",
+    "Stratos",
+    "Aether",
+    "Kinetix",
+    "Nebula",
+    "Titan",
+    "Echo",
+    "Prism",
+    "Solis",
+    "Omni",
+    "Vertexa",
 ]
 SUFFIXES = [
-    "Labs", "Studio", "Systems", "Digital", "Tech", "Works", "Group",
-    "Interactive", "Solutions", "Dynamics", "Soft", "Dev",
+    "Labs",
+    "Studio",
+    "Systems",
+    "Digital",
+    "Tech",
+    "Works",
+    "Group",
+    "Interactive",
+    "Solutions",
+    "Dynamics",
+    "Soft",
+    "Dev",
 ]
 
 
 @transaction.atomic
-def seed_competitors(count: int = 25, rng: random.Random | None = None) -> list[CompetitorCompany]:
+def seed_competitors(
+    count: int = 25, rng: random.Random | None = None
+) -> list[CompetitorCompany]:
     if not (20 <= count <= 30):
         raise ValueError("Кількість NPC-компаній має бути в межах від 20 до 30.")
 
@@ -54,7 +93,11 @@ def seed_competitors(count: int = 25, rng: random.Random | None = None) -> list[
 
 
 @transaction.atomic
-def process_competitors_game_day(game_day: int, demand_multiplier: Decimal = Decimal("1.00"), rng: random.Random | None = None) -> dict:
+def process_competitors_game_day(
+    game_day: int,
+    demand_multiplier: Decimal = Decimal("1.00"),
+    rng: random.Random | None = None,
+) -> dict:
     log, created = CompetitorDayLog.objects.get_or_create(game_day=game_day)
     if not created:
         return {
@@ -65,12 +108,15 @@ def process_competitors_game_day(game_day: int, demand_multiplier: Decimal = Dec
         }
 
     rng = rng or random.Random(game_day)
-    competitors = list(CompetitorCompany.objects.select_for_update().filter(is_active=True))
+    competitors = list(
+        CompetitorCompany.objects.select_for_update().filter(is_active=True)
+    )
 
     total_contracts = 0
     for npc in competitors:
         daily_expenses = (
-            Decimal("350.00") * Decimal(npc.level) + Decimal(npc.reputation) * Decimal("8.50")
+            Decimal("350.00") * Decimal(npc.level)
+            + Decimal(npc.reputation) * Decimal("8.50")
         ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
         win_chance = min(0.85, 0.25 + (npc.reputation / 200.0) + (npc.level * 0.04))
@@ -80,30 +126,39 @@ def process_competitors_game_day(game_day: int, demand_multiplier: Decimal = Dec
 
         daily_income = Decimal("0.00")
         if contracts_today > 0:
-            base_contract_value = Decimal("1200.00") + Decimal(npc.level * 650) + Decimal(npc.reputation * 25)
+            base_contract_value = (
+                Decimal("1200.00")
+                + Decimal(npc.level * 650)
+                + Decimal(npc.reputation * 25)
+            )
             variance = Decimal(str(round(rng.uniform(0.85, 1.25), 2)))
             daily_income = (
-                base_contract_value * Decimal(contracts_today) * demand_multiplier * variance
+                base_contract_value
+                * Decimal(contracts_today)
+                * demand_multiplier
+                * variance
             ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
             npc.completed_contracts += contracts_today
             total_contracts += contracts_today
 
-
             rep_gain = rng.randint(1, 2) * contracts_today
             npc.reputation = min(100, npc.reputation + rep_gain)
         else:
-
             if rng.random() < 0.25 and npc.reputation > 1:
                 npc.reputation -= 1
 
-        npc.balance = (npc.balance + daily_income - daily_expenses).quantize(Decimal("0.01"))
+        npc.balance = (npc.balance + daily_income - daily_expenses).quantize(
+            Decimal("0.01")
+        )
 
         expected_level = 1 + (npc.completed_contracts // 8)
         if expected_level > npc.level and npc.reputation >= npc.level * 12:
             npc.level = expected_level
 
-        npc.save(update_fields=["balance", "reputation", "level", "completed_contracts"])
+        npc.save(
+            update_fields=["balance", "reputation", "level", "completed_contracts"]
+        )
 
     log.processed_companies = len(competitors)
     log.total_contracts_completed = total_contracts

@@ -1,9 +1,11 @@
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.db import transaction
 from django.utils import timezone
-from common.integrations import get_company_model, apply_company_balance_change
-from .models import Loan, LoanPayment, LoanStatus, PaymentStatus
 
+from common.integrations import apply_company_balance_change, get_company_model
+
+from .models import Loan, LoanPayment, LoanStatus, PaymentStatus
 
 MIN_CREDIT_SCORE = 40
 MAX_ACTIVE_LOANS = 2
@@ -23,7 +25,9 @@ def calculate_credit_score(company) -> int:
     elif company.balance < Decimal("0.00"):
         score -= 25
 
-    paid_loans = Loan.objects.filter(company=company, status=LoanStatus.PAID_OFF).count()
+    paid_loans = Loan.objects.filter(
+        company=company, status=LoanStatus.PAID_OFF
+    ).count()
     overdue_loans = Loan.objects.filter(
         company=company,
         status__in=[LoanStatus.OVERDUE, LoanStatus.DEFAULTED],
@@ -36,7 +40,9 @@ def calculate_credit_score(company) -> int:
 
 
 def calculate_max_loan_amount(company, credit_score: int | None = None) -> Decimal:
-    score = credit_score if credit_score is not None else calculate_credit_score(company)
+    score = (
+        credit_score if credit_score is not None else calculate_credit_score(company)
+    )
     if score < MIN_CREDIT_SCORE or company.balance < Decimal("0.00"):
         return Decimal("0.00")
 
@@ -48,11 +54,18 @@ def calculate_max_loan_amount(company, credit_score: int | None = None) -> Decim
     )
     score_multiplier = Decimal(score) / Decimal("100")
     existing_debt = sum(
-        (loan.remaining_balance for loan in Loan.objects.filter(company=company, status__in=[LoanStatus.ACTIVE, LoanStatus.OVERDUE])),
+        (
+            loan.remaining_balance
+            for loan in Loan.objects.filter(
+                company=company, status__in=[LoanStatus.ACTIVE, LoanStatus.OVERDUE]
+            )
+        ),
         Decimal("0.00"),
     )
     available = (base_limit * score_multiplier) - existing_debt
-    return max(Decimal("0.00"), available.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+    return max(
+        Decimal("0.00"), available.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    )
 
 
 def calculate_interest_rate(credit_score: int, term_days: int) -> Decimal:
@@ -62,42 +75,70 @@ def calculate_interest_rate(credit_score: int, term_days: int) -> Decimal:
     return rate.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def check_loan_eligibility(company, requested_amount: Decimal, term_days: int) -> tuple[bool, str, dict]:
+def check_loan_eligibility(
+    company, requested_amount: Decimal, term_days: int
+) -> tuple[bool, str, dict]:
     score = calculate_credit_score(company)
     max_amount = calculate_max_loan_amount(company, score)
 
     if company.balance < Decimal("0.00"):
-        return False, "Неможливо отримати кредит за наявності від'ємного балансу.", {"credit_score": score, "max_amount": max_amount}
+        return (
+            False,
+            "Неможливо отримати кредит за наявності від'ємного балансу.",
+            {"credit_score": score, "max_amount": max_amount},
+        )
 
     if score < MIN_CREDIT_SCORE:
-        return False, f"Занизький кредитний рейтинг ({score} < {MIN_CREDIT_SCORE}).", {"credit_score": score, "max_amount": max_amount}
+        return (
+            False,
+            f"Занизький кредитний рейтинг ({score} < {MIN_CREDIT_SCORE}).",
+            {"credit_score": score, "max_amount": max_amount},
+        )
 
     has_overdue = Loan.objects.filter(
         company=company,
         status__in=[LoanStatus.OVERDUE, LoanStatus.DEFAULTED],
     ).exists()
     if has_overdue:
-        return False, "У компанії є прострочені кредитні зобов'язання.", {"credit_score": score, "max_amount": max_amount}
+        return (
+            False,
+            "У компанії є прострочені кредитні зобов'язання.",
+            {"credit_score": score, "max_amount": max_amount},
+        )
 
-    active_count = Loan.objects.filter(company=company, status=LoanStatus.ACTIVE).count()
+    active_count = Loan.objects.filter(
+        company=company, status=LoanStatus.ACTIVE
+    ).count()
     if active_count >= MAX_ACTIVE_LOANS:
-        return False, f"Досягнуто ліміт активних кредитів ({MAX_ACTIVE_LOANS}).", {"credit_score": score, "max_amount": max_amount}
+        return (
+            False,
+            f"Досягнуто ліміт активних кредитів ({MAX_ACTIVE_LOANS}).",
+            {"credit_score": score, "max_amount": max_amount},
+        )
 
     if requested_amount > max_amount:
-        return False, f"Запитана сума перевищує доступний ліміт ({max_amount}).", {"credit_score": score, "max_amount": max_amount}
+        return (
+            False,
+            f"Запитана сума перевищує доступний ліміт ({max_amount}).",
+            {"credit_score": score, "max_amount": max_amount},
+        )
 
     rate = calculate_interest_rate(score, term_days)
-    return True, "Кредит схвалено.", {
-        "credit_score": score,
-        "max_amount": max_amount,
-        "interest_rate": rate,
-    }
+    return (
+        True,
+        "Кредит схвалено.",
+        {
+            "credit_score": score,
+            "max_amount": max_amount,
+            "interest_rate": rate,
+        },
+    )
 
 
 @transaction.atomic
 def issue_loan(company, amount: Decimal, term_days: int, current_game_day: int) -> Loan:
-    Company = get_company_model()
-    company = Company.objects.select_for_update().get(pk=company.pk)
+    company_model = get_company_model()
+    company = company_model.objects.select_for_update().get(pk=company.pk)
 
     eligible, reason, meta = check_loan_eligibility(company, amount, term_days)
     if not eligible:
@@ -174,7 +215,10 @@ def process_loan_payments_for_day(game_day: int) -> dict:
     skipped_already_processed_today = 0
 
     for payment in due_payments:
-        if payment.processed_game_day == game_day or payment.status == PaymentStatus.PAID:
+        if (
+            payment.processed_game_day == game_day
+            or payment.status == PaymentStatus.PAID
+        ):
             skipped_already_processed_today += 1
             continue
 
@@ -182,8 +226,8 @@ def process_loan_payments_for_day(game_day: int) -> dict:
         if loan.status in (LoanStatus.PAID_OFF, LoanStatus.DEFAULTED):
             continue
 
-        Company = get_company_model()
-        company = Company.objects.select_for_update().get(pk=loan.company_id)
+        company_model = get_company_model()
+        company = company_model.objects.select_for_update().get(pk=loan.company_id)
 
         total_due = payment.amount + payment.penalty_amount
         if company.balance >= total_due:
@@ -198,7 +242,9 @@ def process_loan_payments_for_day(game_day: int) -> dict:
             payment.paid_at = timezone.now()
             payment.save(update_fields=["status", "processed_game_day", "paid_at"])
 
-            loan.remaining_balance = max(Decimal("0.00"), loan.remaining_balance - payment.amount)
+            loan.remaining_balance = max(
+                Decimal("0.00"), loan.remaining_balance - payment.amount
+            )
             if loan.remaining_balance == Decimal("0.00"):
                 loan.status = LoanStatus.PAID_OFF
             elif not loan.payments.filter(status=PaymentStatus.OVERDUE).exists():
@@ -206,19 +252,31 @@ def process_loan_payments_for_day(game_day: int) -> dict:
             loan.save(update_fields=["remaining_balance", "status"])
             paid_count += 1
         else:
-            penalty = (payment.amount * LATE_PENALTY_RATE).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            penalty = (payment.amount * LATE_PENALTY_RATE).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
             payment.penalty_amount += penalty
             payment.status = PaymentStatus.OVERDUE
             payment.processed_game_day = game_day
-            payment.save(update_fields=["penalty_amount", "status", "processed_game_day"])
+            payment.save(
+                update_fields=["penalty_amount", "status", "processed_game_day"]
+            )
 
-            already_counted_today = loan.payments.filter(
-                status=PaymentStatus.OVERDUE,
-                processed_game_day=game_day,
-            ).exclude(pk=payment.pk).exists()
+            already_counted_today = (
+                loan.payments.filter(
+                    status=PaymentStatus.OVERDUE,
+                    processed_game_day=game_day,
+                )
+                .exclude(pk=payment.pk)
+                .exists()
+            )
             if not already_counted_today:
                 loan.overdue_days_count += 1
-            loan.status = LoanStatus.DEFAULTED if loan.overdue_days_count >= 5 else LoanStatus.OVERDUE
+            loan.status = (
+                LoanStatus.DEFAULTED
+                if loan.overdue_days_count >= 5
+                else LoanStatus.OVERDUE
+            )
             loan.save(update_fields=["overdue_days_count", "status"])
             overdue_count += 1
 
@@ -237,7 +295,9 @@ def repay_loan_early(loan_id: int, company, current_game_day: int) -> Loan:
         raise ValueError("Цей кредит уже повністю погашено.")
 
     unpaid_payments = list(
-        loan.payments.select_for_update().filter(status__in=[PaymentStatus.PENDING, PaymentStatus.OVERDUE])
+        loan.payments.select_for_update().filter(
+            status__in=[PaymentStatus.PENDING, PaymentStatus.OVERDUE]
+        )
     )
     penalties = sum((p.penalty_amount for p in unpaid_payments), Decimal("0.00"))
     total_to_pay = (loan.remaining_balance + penalties).quantize(Decimal("0.01"))
@@ -254,7 +314,9 @@ def repay_loan_early(loan_id: int, company, current_game_day: int) -> Loan:
         p.status = PaymentStatus.PAID
         p.processed_game_day = current_game_day
         p.paid_at = now
-    LoanPayment.objects.bulk_update(unpaid_payments, ["status", "processed_game_day", "paid_at"])
+    LoanPayment.objects.bulk_update(
+        unpaid_payments, ["status", "processed_game_day", "paid_at"]
+    )
 
     loan.remaining_balance = Decimal("0.00")
     loan.status = LoanStatus.PAID_OFF

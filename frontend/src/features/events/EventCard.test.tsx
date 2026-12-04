@@ -8,7 +8,7 @@ import type { GameEvent } from '../../types'
 const event: GameEvent = {
   id: 7, title: 'Працівник просить підвищення', description: 'Просить підвищити зарплату.', kind: 'neutral', status: 'pending',
   choices: [{ id: 1, text: 'Підвищити зарплату' }, { id: 2, text: 'Відмовити' }],
-  created_at: '2026-01-01', resolved_at: null, chosen_choice_id: null, outcome: [],
+  created_at: '2026-01-01', resolved_at: null, chosen_option_id: null, outcome: [],
 }
 
 const user = userEvent.setup({ delay: null })

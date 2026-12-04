@@ -1,9 +1,11 @@
 import random
-from decimal import Decimal, ROUND_HALF_UP
-from django.db import transaction
-from competitors.models import CompetitorCompany, CompetitorSpecialization
-from .models import MarketSnapshot, MarketCondition
+from decimal import ROUND_HALF_UP, Decimal
 
+from django.db import transaction
+
+from competitors.models import CompetitorCompany, CompetitorSpecialization
+
+from .models import MarketCondition, MarketSnapshot
 
 CONDITION_MULTIPLIERS = {
     MarketCondition.RECESSION: (Decimal("0.70"), Decimal("0.88")),
@@ -14,14 +16,15 @@ CONDITION_MULTIPLIERS = {
 
 
 @transaction.atomic
-def update_market_for_day(game_day: int, rng: random.Random | None = None) -> MarketSnapshot:
+def update_market_for_day(
+    game_day: int, rng: random.Random | None = None
+) -> MarketSnapshot:
     existing = MarketSnapshot.objects.filter(game_day=game_day).first()
     if existing:
         return existing
 
     rng = rng or random.Random(game_day * 31)
     prev = MarketSnapshot.objects.order_by("-game_day").first()
-
 
     all_conditions = [
         MarketCondition.RECESSION,
@@ -43,7 +46,9 @@ def update_market_for_day(game_day: int, rng: random.Random | None = None) -> Ma
     category_demand = {}
     for spec_code, _ in CompetitorSpecialization.choices:
         cat_modifier = Decimal(str(round(rng.uniform(0.85, 1.25), 2)))
-        cat_value = (demand_index * cat_modifier).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        cat_value = (demand_index * cat_modifier).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
         category_demand[spec_code] = str(cat_value)
 
     return MarketSnapshot.objects.create(
@@ -61,8 +66,8 @@ def calculate_competitiveness(
     contract_category: str,
     snapshot: MarketSnapshot | None = None,
 ) -> Decimal:
-    rep_score = Decimal(reputation) * Decimal("0.50")         
-    level_score = Decimal(level) * Decimal("6.00")            
+    rep_score = Decimal(reputation) * Decimal("0.50")
+    level_score = Decimal(level) * Decimal("6.00")
 
     if company_specialization == contract_category:
         spec_bonus = Decimal("20.00")
@@ -86,7 +91,9 @@ def simulate_contract_competition(
     contract_id: int | None = None,
 ) -> dict:
     snapshot = update_market_for_day(game_day)
-    player_spec = getattr(player_company, "specialization", CompetitorSpecialization.FULL_STACK)
+    player_spec = getattr(
+        player_company, "specialization", CompetitorSpecialization.FULL_STACK
+    )
 
     player_score = calculate_competitiveness(
         reputation=player_company.reputation,

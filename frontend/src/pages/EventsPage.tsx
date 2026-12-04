@@ -73,7 +73,7 @@ export default function EventsPage() {
         ) : (
           <div className="flex flex-col gap-3">
             {history.data.map((e) => {
-              const picked = e.choices.find((c) => c.id === e.chosen_choice_id)
+              const picked = e.choices.find((c) => c.id === e.chosen_option_id)
               const outcomeItems = e.applied_effects?.map((ef) => ef.description) ?? e.outcome ?? []
               return (
                 <Card key={e.id} className="flex flex-col gap-1">

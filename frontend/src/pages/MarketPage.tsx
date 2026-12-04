@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, PageHeader } from '../components/PageState'
 import Select from '../components/Select'
 import { useToast } from '../components/Toast'
 import { SPECIALIZATION_LABELS } from '../constants/labels'
+import { useAuth } from '../features/auth/AuthContext'
 import { getCompetitors, seedCompetitors } from '../features/competitors/competitorsApi'
 import { evaluateContractCompetition, getCurrentMarket } from '../features/market/marketApi'
 import { useResource } from '../hooks/useResource'
@@ -21,6 +22,8 @@ const SPEC_OPTIONS = (Object.entries(SPECIALIZATION_LABELS) as [Specialization, 
 
 export default function MarketPage() {
   const toast = useToast()
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin' // POST /competitors/seed/ на бекенді лише для адміна
   const [category, setCategory] = useState<Specialization>('fullstack')
   const [simResult, setSimResult] = useState<ContractCompetitionResult | null>(null)
   const [simulating, setSimulating] = useState(false)
@@ -80,7 +83,7 @@ export default function MarketPage() {
         title="Ринок і конкуренти"
         subtitle={`Стан ринку на ігровий день ${snap.game_day}`}
         actions={
-          competitors.data && competitors.data.length === 0 ? (
+          isAdmin && competitors.data && competitors.data.length === 0 ? (
             <Button loading={seeding} onClick={() => void handleSeed()}>
               Згенерувати NPC-конкурентів
             </Button>
@@ -149,7 +152,10 @@ export default function MarketPage() {
         {competitors.loading && !competitors.data ? (
           <Loading />
         ) : !competitors.data || competitors.data.length === 0 ? (
-          <EmptyState title="Конкурентів ще немає" text="Натисніть «Згенерувати NPC-конкурентів», щоб заповнити ринок." />
+          <EmptyState
+            title="Конкурентів ще немає"
+            text={isAdmin ? 'Натисніть «Згенерувати NPC-конкурентів», щоб заповнити ринок.' : 'Адміністратор ще не згенерував NPC-конкурентів.'}
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[580px] text-left text-sm">

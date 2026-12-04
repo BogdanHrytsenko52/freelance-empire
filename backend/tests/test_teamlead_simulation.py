@@ -22,8 +22,13 @@ class BalanceAdapter:
 
     def process_day(self, *, game_day):
         Company.objects.filter(pk=self.company.pk).update(balance=F("balance") - 100)
-        Transaction.objects.create(company=self.company, amount=-100, type="salary",
-                                   game_day=game_day, idempotency_key=f"test:{game_day}")
+        Transaction.objects.create(
+            company=self.company,
+            amount=-100,
+            type="salary",
+            game_day=game_day,
+            idempotency_key=f"test:{game_day}",
+        )
         if self.error:
             raise self.error("secret-must-not-be-persisted")
         return 1
@@ -38,8 +43,10 @@ def test_clock_only_processes_elapsed_days(hours):
     assert list(pending_game_days(clock, now=now)) == list(range(1, int(hours) + 1))
 
 
-@pytest.mark.parametrize("error,status", [(RuntimeError, "failed"),
-    (SimulationIntegrationBlockedError, "blocked")])
+@pytest.mark.parametrize(
+    "error,status",
+    [(RuntimeError, "failed"), (SimulationIntegrationBlockedError, "blocked")],
+)
 def test_failed_day_rolls_back_and_can_retry(company, error, status):
     start = timezone.now()
     clock = get_clock(now=start)
@@ -61,7 +68,12 @@ def test_failed_day_rolls_back_and_can_retry(company, error, status):
     assert run.completed_at is not None
     assert "secret" not in run.detail
     cycle = run.cycle_id
-    assert SimulationEngine(BalanceAdapter(company)).process_pending_days(now=now).processed_days == 1
+    assert (
+        SimulationEngine(BalanceAdapter(company))
+        .process_pending_days(now=now)
+        .processed_days
+        == 1
+    )
     run.refresh_from_db()
     assert run.attempts == 2
     assert run.cycle_id != cycle
@@ -110,14 +122,21 @@ def test_game_state_uses_global_clock(auth_client):
 
 @pytest.mark.parametrize("hours", [-2, 0, 1, 5])
 def test_banking_uses_global_clock(company, auth_client, hours):
-    from common.integrations import get_current_game_day
     from banking.models import Loan
+    from common.integrations import get_current_game_day
+
     get_clock(now=timezone.now() - timedelta(hours=hours))
     expected = max(0, hours) + 1
     assert get_current_game_day() == expected
-    response = auth_client.post("/api/banking/loans/apply/", {
-        "amount": "5000.00", "term_days": 5, "current_game_day": 999,
-    }, format="json")
+    response = auth_client.post(
+        "/api/banking/loans/apply/",
+        {
+            "amount": "5000.00",
+            "term_days": 5,
+            "current_game_day": 999,
+        },
+        format="json",
+    )
     assert response.status_code == 201, response.data
     loan = Loan.objects.get(company=company)
     assert loan.issued_game_day == expected

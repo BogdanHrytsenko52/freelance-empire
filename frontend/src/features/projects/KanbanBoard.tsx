@@ -17,11 +17,11 @@ interface Props {
 
 export default function KanbanBoard({ tasks, employees, onAssign, onUnassign, busy }: Props) {
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
       {COLUMNS.map((status) => {
         const items = tasks.filter((t) => t.status === status)
         return (
-          <section key={status} aria-label={TASK_STATUS_LABELS[status]} className="rounded-xl border border-border bg-surface p-3">
+          <section key={status} aria-label={TASK_STATUS_LABELS[status]} className="min-w-0 rounded-xl border border-border bg-surface p-3">
             <h3 className="mb-3 flex items-center justify-between text-sm font-semibold">
               {TASK_STATUS_LABELS[status]}
               <Badge>{items.length}</Badge>
@@ -55,14 +55,14 @@ function TaskCard({ task, employees, onAssign, onUnassign, busy }: Omit<Props, '
   }
 
   return (
-    <article aria-label={task.title} className="flex flex-col gap-2 rounded-lg border border-border bg-elevated p-3">
+    <article aria-label={task.title} className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-elevated p-3">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-medium">{task.title}</p>
-        <Badge tone="primary">{SPECIALIZATION_LABELS[task.required_specialization]}</Badge>
+        <p className="min-w-0 break-words text-sm font-medium">{task.title}</p>
+        <span className="shrink-0"><Badge tone="primary">{SPECIALIZATION_LABELS[task.required_specialization]}</Badge></span>
       </div>
 
       <div>
-        <div className="mb-1 flex justify-between text-xs text-muted">
+        <div className="mb-1 flex flex-wrap justify-between gap-x-2 text-xs text-muted">
           <span>Прогрес</span>
           <span>{pct}% · {Number(workDone.toFixed(2))}/{Number(workTotal.toFixed(2))}</span>
         </div>
@@ -72,7 +72,7 @@ function TaskCard({ task, employees, onAssign, onUnassign, busy }: Omit<Props, '
       <div className="flex flex-wrap gap-1">
         {assignees.length === 0 && <span className="text-xs text-muted">Виконавця не призначено</span>}
         {assignees.map((e) => (
-          <span key={e.id} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-xs">
+          <span key={e.id} className="inline-flex max-w-full items-center gap-1 break-words rounded-full bg-surface px-2 py-0.5 text-xs">
             {e.name}
             {!done && (
               <button disabled={busy} aria-label={`Зняти ${e.name}`} onClick={() => void onUnassign(task.id, e.id)} className="text-muted hover:text-danger">×</button>
@@ -82,19 +82,19 @@ function TaskCard({ task, employees, onAssign, onUnassign, busy }: Omit<Props, '
       </div>
 
       {!done && (
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <select
             aria-label={`Призначити на ${task.title}`}
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
-            className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">Оберіть працівника</option>
             {available.map((e) => (
               <option key={e.id} value={e.id}>{e.name} ({SPECIALIZATION_LABELS[e.specialization]}, {LEVEL_LABELS[e.level]})</option>
             ))}
           </select>
-          <Button variant="ghost" className="!px-3 !py-1.5 text-xs" disabled={!selected || busy} onClick={() => void assign()}>Призначити</Button>
+          <Button variant="ghost" className="shrink-0 !px-3 !py-1.5 text-xs" disabled={!selected || busy} onClick={() => void assign()}>Призначити</Button>
         </div>
       )}
     </article>

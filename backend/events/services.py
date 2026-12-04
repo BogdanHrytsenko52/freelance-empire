@@ -7,10 +7,10 @@ from rest_framework.exceptions import NotFound, ValidationError
 
 from companies.models import Company
 from employees.models import Employee, EmployeeAvailability
-from finances.models import Transaction, TransactionType
-from simulation.repositories import record_financial_transaction
+from finances.models import TransactionType
 from projects.models import Assignment, Project, ProjectStatus, TaskStatus
 from simulation.calendar import current_game_day, get_clock
+from simulation.repositories import record_financial_transaction
 
 from .models import (
     CompanyEvent,

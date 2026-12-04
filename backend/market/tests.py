@@ -1,14 +1,16 @@
 import random
 from decimal import Decimal
+
 from django.contrib.auth import get_user_model
-from rest_framework.test import APITestCase
 from rest_framework import status
+from rest_framework.test import APITestCase
 
 from common.integrations import get_company_model
 from competitors.models import CompetitorSpecialization
 from competitors.services import seed_competitors
+
 from .models import MarketSnapshot
-from .services import update_market_for_day, calculate_competitiveness
+from .services import calculate_competitiveness, update_market_for_day
 
 User = get_user_model()
 Company = get_company_model()
@@ -16,7 +18,9 @@ Company = get_company_model()
 
 class MarketModuleTests(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user(username="market_tester", password="Password123!")
+        self.user = User.objects.create_user(
+            username="market_tester", password="Password123!"
+        )
         self.company = Company.objects.create(
             owner=self.user,
             name="Market Test Studio",
@@ -25,7 +29,6 @@ class MarketModuleTests(APITestCase):
             level=4,
             completed_contracts=15,
         )
-
 
     def test_market_state_updates_and_history_saved(self):
         snap1 = update_market_for_day(game_day=1, rng=random.Random(11))
@@ -75,7 +78,6 @@ class MarketModuleTests(APITestCase):
         self.assertIn("player_competitiveness", resp.data)
         self.assertIn("estimated_win_probability_percent", resp.data)
         self.assertLessEqual(len(resp.data["top_rivals"]), 5)
-
 
     def test_market_snapshot_not_duplicated_for_same_day(self):
         first = update_market_for_day(game_day=4, rng=random.Random(99))

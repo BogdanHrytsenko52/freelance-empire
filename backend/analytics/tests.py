@@ -1,11 +1,13 @@
 import random
 from decimal import Decimal
+
 from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from common.integrations import get_company_model
 from competitors.services import seed_competitors
+
 from .services import build_company_analytics
 
 User = get_user_model()
@@ -39,10 +41,14 @@ class AnalyticsModuleTests(APITestCase):
         )
 
         self.assertEqual(data["financial_summary"]["net_profit"], Decimal("30000.00"))
-        self.assertEqual(data["financial_summary"]["profit_margin_percent"], Decimal("60.00"))
+        self.assertEqual(
+            data["financial_summary"]["profit_margin_percent"], Decimal("60.00")
+        )
         self.assertEqual(data["forecast"]["forecast_days"], 10)
         self.assertEqual(data["stability"]["rating"], "stable")
-        self.assertGreaterEqual(data["competitor_benchmark"]["market_rank_by_reputation"], 1)
+        self.assertGreaterEqual(
+            data["competitor_benchmark"]["market_rank_by_reputation"], 1
+        )
 
     def test_analytics_endpoint_success(self):
         seed_competitors(count=20, rng=random.Random(16))

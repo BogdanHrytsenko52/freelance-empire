@@ -16,7 +16,7 @@ import { getNotifications, markNotificationRead } from '../features/notification
 import { getProjects } from '../features/projects/projectsApi'
 import { useResource } from '../hooks/useResource'
 import { toApiError } from '../api/client'
-import { describeDeadline } from '../utils/format'
+import { describeDeadline, describeTransaction, isActiveProject } from '../utils/format'
 import { formatMoney } from '../utils/money'
 
 async function loadDashboard() {
@@ -40,7 +40,7 @@ export default function DashboardPage() {
   if (!data) return <ErrorState message={error || 'Не вдалося завантажити дані'} onRetry={() => void reload()} />
 
   const { company, employees, projects, transactions, notifications, finance, game } = data
-  const active = projects.filter((p) => p.status === 'in_progress')
+  const active = projects.filter(isActiveProject)
   const deadlines = [...active].sort((a, b) => a.deadline - b.deadline).slice(0, 5)
   const unread = notifications.filter((n) => !n.is_read).slice(0, 5)
   const inDebt = Number(company.balance) < 0
@@ -72,7 +72,7 @@ export default function DashboardPage() {
 
       <Card>
         <h2 className="mb-3 font-semibold">Доходи та витрати за ігровими днями</h2>
-        <FinanceChart data={finance.daily} />
+        <FinanceChart data={finance.daily_stats} />
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -121,7 +121,7 @@ export default function DashboardPage() {
             {transactions.slice(0, 5).map((t) => (
               <li key={t.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <div className="min-w-0">
-                  <p className="truncate">{t.description}</p>
+                  <p className="truncate">{describeTransaction(t, employees)}</p>
                   <p className="text-xs text-muted">{TRANSACTION_TYPE_LABELS[t.type]} · день {t.game_day}</p>
                 </div>
                 <span className={Number(t.amount) >= 0 ? 'text-success' : 'text-danger'}>{formatMoney(t.amount)}</span>

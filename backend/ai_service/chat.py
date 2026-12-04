@@ -68,7 +68,12 @@ class NegotiationService:
             player_id=player_id,
             limit=settings.AI_MAX_HISTORY_MESSAGES,
         )
-        if self.repository.negotiation_count(contract_id=context.contract_id, player_id=player_id) >= settings.AI_MAX_NEGOTIATION_MESSAGES:
+        if (
+            self.repository.negotiation_count(
+                contract_id=context.contract_id, player_id=player_id
+            )
+            >= settings.AI_MAX_NEGOTIATION_MESSAGES
+        ):
             raise ValueError("Negotiation message limit exceeded.")
         self.repository.append(
             contract_id=context.contract_id,
@@ -86,11 +91,11 @@ class NegotiationService:
                     requirements=context.requirements,
                 )
                 + f"\nMinimum budget: {context.bounds.minimum_budget}"
-		+ f"\nMaximum budget: {context.bounds.maximum_budget}"
-		+ f"\nMinimum deadline: {context.bounds.minimum_deadline}"
-		+ f"\nMaximum deadline: {context.bounds.maximum_deadline}"
-		+ "\nPlayer message: "
-		+ message,
+                + f"\nMaximum budget: {context.bounds.maximum_budget}"
+                + f"\nMinimum deadline: {context.bounds.minimum_deadline}"
+                + f"\nMaximum deadline: {context.bounds.maximum_deadline}"
+                + "\nPlayer message: "
+                + message,
                 history=history,
             )
             reply = parse_npc_reply(raw, bounds=context.bounds)

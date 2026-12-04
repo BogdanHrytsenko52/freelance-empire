@@ -8,10 +8,10 @@ import { PROJECT_STATUS_LABELS } from '../constants/labels'
 import { getGameState } from '../features/game/gameApi'
 import { getProjects } from '../features/projects/projectsApi'
 import { useResource } from '../hooks/useResource'
-import { describeDeadline } from '../utils/format'  
+import { describeDeadline, formatFixed2, isActiveProject } from '../utils/format'
 import { formatMoney } from '../utils/money'
 
-const STATUS_TONE: Record<string, Tone> = { in_progress: 'primary', completed: 'success', failed: 'danger' }
+const STATUS_TONE: Record<string, Tone> = { active: 'primary', rework: 'warning', completed: 'success', failed: 'danger' }
 
 export default function ProjectsPage() {
   const projects = useResource(getProjects, { interval: 15000 })
@@ -21,9 +21,8 @@ export default function ProjectsPage() {
   if (projects.loading && !projects.data) return <Loading />
   if (!projects.data) return <ErrorState message={projects.error || 'Не вдалося завантажити проєкти'} onRetry={() => void projects.reload()} />
 
-  const isActiveStatus = (status: string) => status === 'in_progress' || status === 'active'
-  const active = projects.data.filter((p) => isActiveStatus(p.status))
-  const finished = projects.data.filter((p) => !isActiveStatus(p.status))
+  const active = projects.data.filter(isActiveProject)
+  const finished = projects.data.filter((p) => !isActiveProject(p))
 
   const renderCard = (p: (typeof active)[number]) => (
     <Link key={p.id} to={`/projects/${p.id}`} className="block">
@@ -33,13 +32,16 @@ export default function ProjectsPage() {
           <Badge tone={STATUS_TONE[p.status] ?? 'default'}>{PROJECT_STATUS_LABELS[p.status] ?? p.status}</Badge>
         </div>
         <div>
-          <div className="mb-1 flex justify-between text-xs text-muted"><span>Загальний прогрес</span><span>{Number(p.progress ?? 0)}%</span></div>
+          <div className="mb-1 flex justify-between text-xs text-muted"><span>Загальний прогрес</span><span>{formatFixed2(p.progress ?? 0)}%</span></div>
           <ProgressBar value={Number(p.progress ?? 0)} label={`Прогрес проєкту ${p.contract.title}`} />
         </div>
         <dl className="grid grid-cols-2 gap-y-1 text-sm">
           <dt className="text-muted">Дедлайн</dt>
-          <dd className={today !== undefined && p.deadline < today && p.status === 'in_progress' ? 'text-danger' : ''}>{describeDeadline(p.deadline, today)}</dd>
-          <dt className="text-muted">Якість</dt><dd>{p.quality}/100</dd>
+          {/* Для завершених проєктів залишок часу не показуємо: лише день дедлайну. */}
+          <dd className={isActiveProject(p) && today !== undefined && p.deadline < today ? 'text-danger' : ''}>
+            {isActiveProject(p) ? describeDeadline(p.deadline, today) : `день ${p.deadline}`}
+          </dd>
+          <dt className="text-muted">Якість</dt><dd>{formatFixed2(p.quality)}/100</dd>
           <dt className="text-muted">Бюджет</dt><dd>{formatMoney(p.contract.budget)}</dd>
         </dl>
       </Card>

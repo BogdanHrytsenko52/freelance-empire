@@ -2,6 +2,7 @@ from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from companies.models import Company
@@ -86,10 +87,6 @@ def other_company(other_user) -> Company:
         reputation=50,
         level=1,
     )
-
-import pytest
-from django.core.cache import cache
-
 
 @pytest.fixture(autouse=True)
 def isolate_test_cache(settings):

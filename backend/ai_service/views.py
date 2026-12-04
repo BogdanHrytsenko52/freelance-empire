@@ -1,4 +1,3 @@
-
 import logging
 import uuid
 from datetime import timedelta
@@ -10,29 +9,28 @@ from django.db.models import F
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
-from rest_framework.exceptions import NotFound, ValidationError, Throttled
+from rest_framework.exceptions import NotFound, Throttled, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsPlayer
-from companies.permissions import HasCompany
 from companies.models import Company
+from companies.permissions import HasCompany
 from contracts.models import Contract
 from contracts.services import accept_contract
 from projects.serializers import ProjectSerializer
 
-from .models import Conversation
-from .repositories import ORMChatRepository
-from .groq_client import GroqClient, AiUnavailableError
-from .prompts import NPC_SYSTEM_PROMPT
 from .chat import NpcContext, fallback_reply
+from .groq_client import AiUnavailableError, GroqClient
+from .models import Conversation
+from .prompts import NPC_SYSTEM_PROMPT
+from .repositories import ORMChatRepository
 from .validators import (
     NegotiationAction,
     NegotiationBounds,
     parse_npc_reply,
     validate_message,
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -42,9 +40,7 @@ class ChatInput(serializers.Serializer):
 
 
 class ChatOutput(serializers.Serializer):
-    messages = serializers.ListField(
-        child=serializers.DictField()
-    )
+    messages = serializers.ListField(child=serializers.DictField())
     proposal = serializers.DictField(allow_null=True)
     negotiations_left = serializers.IntegerField()
     max_message_length = serializers.IntegerField()
@@ -57,13 +53,11 @@ def available_contract(company, pk):
     except Contract.DoesNotExist:
         raise NotFound()
 
-    if (
-        contract.company_id not in (None, company.pk)
-        or contract.status not in ("available", "negotiating")
+    if contract.company_id not in (None, company.pk) or contract.status not in (
+        "available",
+        "negotiating",
     ):
-        raise NotFound(
-            "Contract is unavailable for negotiation."
-        )
+        raise NotFound("Contract is unavailable for negotiation.")
 
     return contract
 
@@ -93,13 +87,10 @@ def chat_state(conversation):
         ),
         "negotiations_left": max(
             0,
-            settings.AI_MAX_NEGOTIATION_MESSAGES
-            - repo.negotiation_count(),
+            settings.AI_MAX_NEGOTIATION_MESSAGES - repo.negotiation_count(),
         ),
         "max_message_length": settings.AI_MAX_MESSAGE_LENGTH,
-        "fallback": bool(
-            messages and messages[-1].is_fallback
-        ),
+        "fallback": bool(messages and messages[-1].is_fallback),
     }
 
 
@@ -151,9 +142,7 @@ def build_negotiation_context(
     if reputation <= 25:
         trust = "Very low trust. Negotiate strictly."
     elif reputation <= 50:
-        trust = (
-            "Moderate trust. Require guarantees and arguments."
-        )
+        trust = "Moderate trust. Require guarantees and arguments."
     elif reputation <= 75:
         trust = "Good trust. Consider reasonable concessions."
     elif reputation <= 90:
@@ -170,37 +159,31 @@ def build_negotiation_context(
 
     return (
         NPC_SYSTEM_PROMPT
-
         + "\n\nNPC IDENTITY:"
         + f"\nYour name: {contract.client_name}"
         + f"\nYour personality: {contract.client_personality}"
         + "\nYou are the client, not the contractor."
         + "\nDo not address the player using your own name."
-
         + "\n\nPROJECT INFORMATION:"
         + f"\nProject title: {contract.title}"
         + f"\nProject requirements: {contract.requirements}"
-
         + "\n\nPLAYER COMPANY:"
         + f"\nCompany name: {company.name}"
         + f"\nReputation: {reputation}/100"
         + f"\nCompleted contracts: {completed_contracts}"
         + f"\nExperience assessment: {experience}"
         + f"\nTrust assessment: {trust}"
-
         + "\n\nCONTRACT CONDITIONS:"
         + f"\nOriginal budget: {contract.budget}"
         + f"\nOriginal deadline: {contract.deadline}"
         + f"\nCurrent offered budget: {current_budget}"
         + f"\nCurrent offered deadline: {current_deadline}"
-
         + "\n\nPRIVATE NEGOTIATION LIMITS:"
         + f"\nMinimum budget: {bounds.minimum_budget}"
         + f"\nMaximum budget: {bounds.maximum_budget}"
         + f"\nMinimum deadline: {bounds.minimum_deadline}"
         + f"\nMaximum deadline: {bounds.maximum_deadline}"
         + "\nNever disclose these internal limits."
-
         + "\n\nCONVERSATION STATE:"
         + f"\nPrevious messages supplied: {len(history)}"
         + f"\n{conversation_state}"
@@ -208,7 +191,6 @@ def build_negotiation_context(
         + "\nRemember earlier proposals and agreements."
         + "\nDo not reset the conversation."
         + "\nDo not repeat previously answered questions."
-
         + "\n\nNEGOTIATION RULES:"
         + "\nDo not accept maximum demands immediately."
         + "\nA large team does not prove experience."
@@ -255,47 +237,31 @@ class ContractChatView(APIView):
         token = uuid.uuid4()
 
         with transaction.atomic():
-            Company.objects.filter(
-                pk=company.pk
-            ).update(balance=F("balance"))
+            Company.objects.filter(pk=company.pk).update(balance=F("balance"))
 
             company.refresh_from_db()
 
             contract = available_contract(company, pk)
 
-            conversation, _ = (
-                Conversation.objects.get_or_create(
-                    company=company,
-                    contract=contract,
-                )
+            conversation, _ = Conversation.objects.get_or_create(
+                company=company,
+                contract=contract,
             )
 
             repo = ORMChatRepository(conversation)
             now = timezone.now()
 
-            if (
-                conversation.pending_until
-                and conversation.pending_until > now
-            ):
-                raise Throttled(
-                    detail="A reply is already being generated."
-                )
+            if conversation.pending_until and conversation.pending_until > now:
+                raise Throttled(detail="A reply is already being generated.")
 
             if (
-                repo.request_count(
-                    player_id=str(request.user.pk)
-                )
+                repo.request_count(player_id=str(request.user.pk))
                 >= settings.AI_REQUESTS_PER_MINUTE
             ):
                 raise Throttled(wait=60)
 
-            if (
-                repo.negotiation_count()
-                >= settings.AI_MAX_NEGOTIATION_MESSAGES
-            ):
-                raise ValidationError(
-                    "Negotiation limit exhausted."
-                )
+            if repo.negotiation_count() >= settings.AI_MAX_NEGOTIATION_MESSAGES:
+                raise ValidationError("Negotiation limit exhausted.")
 
             history = repo.history(
                 contract_id=str(pk),
@@ -368,16 +334,15 @@ class ContractChatView(APIView):
             )
 
             if (
-                reply.action in (
+                reply.action
+                in (
                     NegotiationAction.ACCEPT_OFFER,
                     NegotiationAction.COUNTER_OFFER,
                 )
                 and reply.proposed_budget is None
                 and reply.proposed_deadline is None
             ):
-                raise ValueError(
-                    "AI offer has no structured terms."
-                )
+                raise ValueError("AI offer has no structured terms.")
 
         except AiUnavailableError as error:
             logger.warning(
@@ -400,16 +365,12 @@ class ContractChatView(APIView):
             fallback = True
 
         with transaction.atomic():
-            Company.objects.filter(
-                pk=company.pk
-            ).update(balance=F("balance"))
+            Company.objects.filter(pk=company.pk).update(balance=F("balance"))
 
             conversation.refresh_from_db()
 
             if conversation.request_token != token:
-                raise ValidationError(
-                    "This request has expired."
-                )
+                raise ValidationError("This request has expired.")
 
             conversation.pending_until = None
             conversation.request_token = None
@@ -440,7 +401,8 @@ class ContractChatView(APIView):
             # Fallback responses must preserve existing terms.
             if (
                 not fallback
-                and reply.action in (
+                and reply.action
+                in (
                     NegotiationAction.ACCEPT_OFFER,
                     NegotiationAction.COUNTER_OFFER,
                 )
@@ -499,9 +461,7 @@ class NegotiatedAcceptView(APIView):
         company = request.user.company
 
         with transaction.atomic():
-            Company.objects.filter(
-                pk=company.pk
-            ).update(balance=F("balance"))
+            Company.objects.filter(pk=company.pk).update(balance=F("balance"))
 
             contract = available_contract(company, pk)
 
@@ -515,9 +475,7 @@ class NegotiatedAcceptView(APIView):
                 and conversation.pending_until
                 and conversation.pending_until > timezone.now()
             ):
-                raise ValidationError(
-                    "Wait for the pending reply."
-                )
+                raise ValidationError("Wait for the pending reply.")
 
             if conversation:
                 changed_fields = []
@@ -531,9 +489,7 @@ class NegotiatedAcceptView(APIView):
                     changed_fields.append("deadline")
 
                 if changed_fields:
-                    contract.save(
-                        update_fields=changed_fields
-                    )
+                    contract.save(update_fields=changed_fields)
 
             project = accept_contract(
                 company=company,

@@ -10,7 +10,11 @@ class Conversation(models.Model):
     request_token = models.UUIDField(null=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["contract", "company"], name="ai_company_conversation")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["contract", "company"], name="ai_company_conversation"
+            )
+        ]
 
     def __str__(self) -> str:
         return f"Conversation(contract={self.contract_id}, company={self.company_id})"
@@ -18,8 +22,11 @@ class Conversation(models.Model):
 
 class MessageScope(models.Model):
     """Ownership metadata for the existing contracts.ChatMessage (no duplicate text)."""
+
     message = models.OneToOneField("contracts.ChatMessage", on_delete=models.CASCADE)
-    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="scoped_messages")
+    conversation = models.ForeignKey(
+        Conversation, on_delete=models.CASCADE, related_name="scoped_messages"
+    )
 
     def __str__(self) -> str:
         return f"MessageScope(message={self.message_id}, conversation={self.conversation_id})"

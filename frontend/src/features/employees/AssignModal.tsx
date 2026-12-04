@@ -9,9 +9,8 @@ import { SPECIALIZATION_LABELS } from '../../constants/labels'
 import { toApiError } from '../../api/client'
 import { useResource } from '../../hooks/useResource'
 import type { Employee } from '../../types'
+import { isActiveProject } from '../../utils/format'
 import { assignEmployee, getProjects } from '../projects/projectsApi'
-
-const ACTIVE_PROJECT_STATUSES = new Set(['in_progress', 'active', 'rework'])
 
 export default function AssignModal({ employee, onClose }: { employee: Employee; onClose: () => void }) {
   const toast = useToast()
@@ -20,7 +19,7 @@ export default function AssignModal({ employee, onClose }: { employee: Employee;
   const [saving, setSaving] = useState(false)
 
   const options = (projects.data ?? [])
-    .filter((p) => ACTIVE_PROJECT_STATUSES.has(p.status))
+    .filter(isActiveProject)
     .flatMap((p) =>
       p.tasks
         .filter((t) => t.status !== 'done' && !t.assignee_ids.includes(employee.id))

@@ -8,9 +8,9 @@ from django.utils import timezone
 
 from contracts.models import Contract
 from employees.models import Employee
-from events.models import EventTemplate, EventChoice, EventEffect, CompanyEvent
+from events.models import CompanyEvent, EventChoice, EventEffect, EventTemplate
 from finances.models import Transaction
-from projects.models import Project, ProjectTask, Assignment
+from projects.models import Assignment, Project, ProjectTask
 from simulation.adapters import EmpireGameDataAdapter
 from simulation.calendar import get_clock
 from simulation.engine import SimulationEngine
@@ -24,17 +24,36 @@ pytestmark = pytest.mark.django_db
 def world(company):
     now = timezone.now()
     clock = get_clock(now=now)
-    contract = Contract.objects.create(title="API", client_name="Client", description="API",
-        budget=10000, deadline=5, company=company, status="accepted")
+    contract = Contract.objects.create(
+        title="API",
+        client_name="Client",
+        description="API",
+        budget=10000,
+        deadline=5,
+        company=company,
+        status="accepted",
+    )
     project = Project.objects.create(company=company, contract=contract, deadline=5)
-    task = ProjectTask.objects.create(project=project, title="Build", required_specialization="backend", work_total=2)
-    employee = Employee.objects.create(company=company, name="Dev", specialization="backend",
-        level="middle", salary=3000, productivity=1, availability="busy")
+    task = ProjectTask.objects.create(
+        project=project, title="Build", required_specialization="backend", work_total=2
+    )
+    employee = Employee.objects.create(
+        company=company,
+        name="Dev",
+        specialization="backend",
+        level="middle",
+        salary=3000,
+        productivity=1,
+        availability="busy",
+    )
     Assignment.objects.create(task=task, employee=employee)
     return clock, project, task, employee
 
 
-@pytest.mark.parametrize("specialization,expected", [("backend", "1.0000"), ("fullstack", "0.6500"), ("designer", "0.0000")])
+@pytest.mark.parametrize(
+    "specialization,expected",
+    [("backend", "1.0000"), ("fullstack", "0.6500"), ("designer", "0.0000")],
+)
 def test_player_progress_and_salary(company, world, specialization, expected):
     clock, project, task, employee = world
     employee.specialization = specialization
@@ -52,7 +71,9 @@ def test_player_progress_and_salary(company, world, specialization, expected):
 
 def test_completion_retains_quality_and_releases_worker(world):
     clock, project, task, employee = world
-    SimulationEngine(EmpireGameDataAdapter()).process_pending_days(now=clock.started_at + timedelta(hours=3))
+    SimulationEngine(EmpireGameDataAdapter()).process_pending_days(
+        now=clock.started_at + timedelta(hours=3)
+    )
     task.refresh_from_db()
     employee.refresh_from_db()
     project.refresh_from_db()
@@ -64,7 +85,9 @@ def test_completion_retains_quality_and_releases_worker(world):
     assert project.status == "active"
     quality = project.quality
     Assignment.objects.all().delete()
-    SimulationEngine(EmpireGameDataAdapter()).process_pending_days(now=clock.started_at + timedelta(hours=4))
+    SimulationEngine(EmpireGameDataAdapter()).process_pending_days(
+        now=clock.started_at + timedelta(hours=4)
+    )
     project.refresh_from_db()
     assert project.quality == quality
     assert WorkContribution.objects.count() == 2
@@ -73,8 +96,12 @@ def test_completion_retains_quality_and_releases_worker(world):
 def test_unassigned_and_historical_cutoffs(world, company):
     clock, project, task, employee = world
     Assignment.objects.all().delete()
-    Employee.objects.filter(pk=employee.pk).update(hired_at=clock.started_at + timedelta(hours=2))
-    SimulationEngine(EmpireGameDataAdapter()).process_pending_days(now=clock.started_at + timedelta(hours=1))
+    Employee.objects.filter(pk=employee.pk).update(
+        hired_at=clock.started_at + timedelta(hours=2)
+    )
+    SimulationEngine(EmpireGameDataAdapter()).process_pending_days(
+        now=clock.started_at + timedelta(hours=1)
+    )
     task.refresh_from_db()
     assert task.work_done == 0
     assert not Transaction.objects.filter(type="salary").exists()
@@ -98,24 +125,41 @@ def test_sick_recovery(world):
 
 def test_seed_idempotent_and_event_cap(company):
     call_command("seed_event_templates")
-    counts = (EventTemplate.objects.count(), EventChoice.objects.count(), EventEffect.objects.count())
+    counts = (
+        EventTemplate.objects.count(),
+        EventChoice.objects.count(),
+        EventEffect.objects.count(),
+    )
     call_command("seed_event_templates")
-    assert counts == (EventTemplate.objects.count(), EventChoice.objects.count(), EventEffect.objects.count())
+    assert counts == (
+        EventTemplate.objects.count(),
+        EventChoice.objects.count(),
+        EventEffect.objects.count(),
+    )
     assert counts[0] == 10
     for template in EventTemplate.objects.all()[:2]:
-        CompanyEvent.objects.create(company=company, template=template, started_day=1, expires_day=5)
+        CompanyEvent.objects.create(
+            company=company, template=template, started_day=1, expires_day=5
+        )
     adapter = EmpireGameDataAdapter(rng=Random(1))
     adapter.generate_company_event(company, 1)
     assert company.events.count() == 2
 
 
-@pytest.mark.parametrize("ids,priorities", [(["a", "a"], None), (["a", "b"], None), (["a"], {"a": Decimal("-1")})])
+@pytest.mark.parametrize(
+    "ids,priorities",
+    [(["a", "a"], None), (["a", "b"], None), (["a"], {"a": Decimal("-1")})],
+)
 def test_invalid_allocations(ids, priorities):
     with pytest.raises(ValueError):
-        allocate_work(WorkerInput("1", Decimal("1"), "middle", "exact"), ids, priorities)
+        allocate_work(
+            WorkerInput("1", Decimal("1"), "middle", "exact"), ids, priorities
+        )
 
 
 def test_numeric_modifier_and_negative_productivity():
-    assert daily_work(WorkerInput("1", Decimal("1"), "middle", "exact", Decimal("1.25"))) == Decimal("1.2500")
+    assert daily_work(
+        WorkerInput("1", Decimal("1"), "middle", "exact", Decimal("1.25"))
+    ) == Decimal("1.2500")
     with pytest.raises(ValueError):
         daily_work(WorkerInput("1", Decimal("-1"), "middle", "exact"))

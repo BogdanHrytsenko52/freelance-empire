@@ -1,4 +1,3 @@
-
 """Central prompts for AI negotiations and contract generation."""
 
 NPC_SYSTEM_PROMPT = """

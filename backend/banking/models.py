@@ -1,7 +1,8 @@
 from decimal import Decimal
-from django.db import models
+
 from django.conf import settings
 from django.core.validators import MinValueValidator
+from django.db import models
 
 
 class LoanStatus(models.TextChoices):
@@ -59,7 +60,9 @@ class LoanPayment(models.Model):
     installment_number = models.PositiveIntegerField()
     scheduled_game_day = models.PositiveIntegerField()
     amount = models.DecimalField(max_digits=14, decimal_places=2)
-    penalty_amount = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    penalty_amount = models.DecimalField(
+        max_digits=14, decimal_places=2, default=Decimal("0.00")
+    )
     status = models.CharField(
         max_length=20,
         choices=PaymentStatus.choices,
@@ -74,4 +77,6 @@ class LoanPayment(models.Model):
         unique_together = [("loan", "installment_number")]
 
     def __str__(self):
-        return f"Loan #{self.loan_id} Payment #{self.installment_number} ({self.status})"
+        return (
+            f"Loan #{self.loan_id} Payment #{self.installment_number} ({self.status})"
+        )

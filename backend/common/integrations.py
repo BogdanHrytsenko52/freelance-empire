@@ -3,8 +3,9 @@ from decimal import Decimal
 from django.apps import apps
 from django.conf import settings
 from django.db import transaction
-from simulation.services import GameDataAdapter
+
 from simulation.calendar import current_game_day, get_clock
+from simulation.services import GameDataAdapter
 
 
 def get_current_game_day() -> int:
@@ -22,8 +23,8 @@ def get_transaction_model():
 
 
 def get_user_company(user):
-    Company = get_company_model()
-    return Company.objects.filter(owner=user).first()
+    company_model = get_company_model()
+    return company_model.objects.filter(owner=user).first()
 
 
 @transaction.atomic
@@ -31,8 +32,11 @@ def apply_company_balance_change(
     company_id: int, amount: Decimal, reason: str, reference_key: str
 ):
     from simulation.banking_bridge import apply_banking_balance_change
+
     return apply_banking_balance_change(
-        company_id=company_id, amount=amount, reason=reason,
+        company_id=company_id,
+        amount=amount,
+        reason=reason,
         reference_key=reference_key,
     )
 
@@ -63,5 +67,5 @@ def on_game_day_advanced(new_game_day: int) -> dict:
 class EmpireGameDataAdapter(GameDataAdapter):
     def process_day(self, *, game_day: int) -> int:
         on_game_day_advanced(new_game_day=game_day)
-        Company = get_company_model()
-        return Company.objects.count()
+        company_model = get_company_model()
+        return company_model.objects.count()

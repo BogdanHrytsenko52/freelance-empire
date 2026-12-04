@@ -1,6 +1,5 @@
 from datetime import timedelta
 from decimal import Decimal
-from unittest.mock import patch
 
 import pytest
 from django.utils import timezone
@@ -11,6 +10,7 @@ from ai_service.chat import NpcContext, fallback_reply
 from ai_service.models import Conversation
 from ai_service.validators import NegotiationBounds
 from banking.models import Loan
+from companies.models import Company
 from contracts.models import Contract
 from contracts.services import accept_contract
 from employees.models import Employee
@@ -21,7 +21,6 @@ from simulation.adapters import EmpireGameDataAdapter
 from simulation.calendar import get_clock
 from simulation.engine import SimulationEngine
 from simulation.models import WorkContribution
-from companies.models import Company
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -81,21 +80,27 @@ def test_jwt_lifecycle_me_refresh_and_logout_blacklist():
     assert me.data["username"] == "jwtplayer"
     assert me.data["role"] == UserRole.PLAYER
 
-    refreshed = api.post("/api/auth/token/refresh/", {"refresh": refresh}, format="json")
+    refreshed = api.post(
+        "/api/auth/token/refresh/", {"refresh": refresh}, format="json"
+    )
     assert refreshed.status_code == 200, refreshed.data
     new_refresh = refreshed.data.get("refresh", refresh)
 
     # Old rotated refresh token must no longer be accepted.
     if new_refresh != refresh:
         assert (
-            api.post("/api/auth/token/refresh/", {"refresh": refresh}, format="json").status_code
+            api.post(
+                "/api/auth/token/refresh/", {"refresh": refresh}, format="json"
+            ).status_code
             == 401
         )
 
     logout = api.post("/api/auth/logout/", {"refresh": new_refresh}, format="json")
     assert logout.status_code == 205
     assert (
-        api.post("/api/auth/token/refresh/", {"refresh": new_refresh}, format="json").status_code
+        api.post(
+            "/api/auth/token/refresh/", {"refresh": new_refresh}, format="json"
+        ).status_code
         == 401
     )
 
@@ -103,7 +108,9 @@ def test_jwt_lifecycle_me_refresh_and_logout_blacklist():
 def test_rework_rolls_back_and_simulation_finishes_second_submission(company):
     now = timezone.now()
     clock = get_clock(now=now - timedelta(hours=3))
-    Company.objects.filter(pk=company.pk).update(created_at=clock.started_at - timedelta(hours=1))
+    Company.objects.filter(pk=company.pk).update(
+        created_at=clock.started_at - timedelta(hours=1)
+    )
     contract = Contract.objects.create(
         title="Rework API",
         client_name="Client",
@@ -112,7 +119,11 @@ def test_rework_rolls_back_and_simulation_finishes_second_submission(company):
         difficulty=1,
         deadline=10,
         task_templates=[
-            {"title": "Frontend", "required_specialization": "frontend", "work_total": "2"}
+            {
+                "title": "Frontend",
+                "required_specialization": "frontend",
+                "work_total": "2",
+            }
         ],
     )
     project = accept_contract(company=company, contract_id=contract.pk)
@@ -145,15 +156,18 @@ def test_rework_rolls_back_and_simulation_finishes_second_submission(company):
         salary=Decimal("3000.00"),
         productivity=Decimal("2.00"),
     )
-    Employee.objects.filter(pk=emp.pk).update(hired_at=clock.started_at - timedelta(hours=1))
+    Employee.objects.filter(pk=emp.pk).update(
+        hired_at=clock.started_at - timedelta(hours=1)
+    )
     assign_employee_to_task(
         company=company, project_id=project.pk, task_id=task.pk, employee_id=emp.pk
     )
-    project.tasks.get().assignments.update(assigned_at=clock.started_at - timedelta(hours=1))
+    project.tasks.get().assignments.update(
+        assigned_at=clock.started_at - timedelta(hours=1)
+    )
 
-    # Simulation processes rework project and lifts quality from WorkContribution evidence.
-    Engine = SimulationEngine(EmpireGameDataAdapter())
-    assert Engine.process_pending_days(now=now).processed_days == 3
+    engine = SimulationEngine(EmpireGameDataAdapter())
+    assert engine.process_pending_days(now=now).processed_days == 3
 
     project.refresh_from_db()
     assert project.progress == Decimal("100.0000")
@@ -162,15 +176,18 @@ def test_rework_rolls_back_and_simulation_finishes_second_submission(company):
 
     final_res = submit_project(company=company, project_id=project.pk)
     assert final_res["result"] in ("accepted", "accepted_with_bonus")
-    assert Transaction.objects.filter(
-        company=company, type="contract_payment"
-    ).count() == 1
+    assert (
+        Transaction.objects.filter(company=company, type="contract_payment").count()
+        == 1
+    )
 
 
 def test_overdue_penalty_charged_only_once_at_submit(company):
     now = timezone.now()
     clock = get_clock(now=now - timedelta(hours=4))
-    Company.objects.filter(pk=company.pk).update(created_at=clock.started_at - timedelta(hours=1))
+    Company.objects.filter(pk=company.pk).update(
+        created_at=clock.started_at - timedelta(hours=1)
+    )
     contract = Contract.objects.create(
         title="Late Site",
         client_name="Client",
@@ -179,7 +196,11 @@ def test_overdue_penalty_charged_only_once_at_submit(company):
         difficulty=1,
         deadline=1,
         task_templates=[
-            {"title": "Frontend", "required_specialization": "frontend", "work_total": "1"}
+            {
+                "title": "Frontend",
+                "required_specialization": "frontend",
+                "work_total": "1",
+            }
         ],
     )
     project = accept_contract(company=company, contract_id=contract.pk)
@@ -195,7 +216,9 @@ def test_overdue_penalty_charged_only_once_at_submit(company):
         salary=Decimal("0.00"),
         productivity=Decimal("2.00"),
     )
-    Employee.objects.filter(pk=emp.pk).update(hired_at=clock.started_at - timedelta(hours=1))
+    Employee.objects.filter(pk=emp.pk).update(
+        hired_at=clock.started_at - timedelta(hours=1)
+    )
     task = project.tasks.get()
     assign_employee_to_task(
         company=company, project_id=project.pk, task_id=task.pk, employee_id=emp.pk
@@ -210,7 +233,10 @@ def test_overdue_penalty_charged_only_once_at_submit(company):
     assert res["is_overdue"] is True
     # 4 overdue days * 2% = 8% of 10000 = 800.00
     assert res["penalty"] == Decimal("800.00")
-    assert Transaction.objects.filter(company=company, type="contract_payment").count() == 1
+    assert (
+        Transaction.objects.filter(company=company, type="contract_payment").count()
+        == 1
+    )
 
 
 def test_loan_disbursement_does_not_inflate_level_progression(company, auth_client):
@@ -238,9 +264,7 @@ def test_loan_disbursement_does_not_inflate_level_progression(company, auth_clie
 def test_ai_fallback_quantizes_cent_budget_and_isolates_pending_accept(
     company, other_company, auth_client, other_auth_client
 ):
-    bounds = NegotiationBounds(
-        Decimal("80.008"), Decimal("120.013"), 3, 7
-    )
+    bounds = NegotiationBounds(Decimal("80.008"), Decimal("120.013"), 3, 7)
     ctx = NpcContext("1", "Client", "Site", "friendly", "Req", bounds)
     reply = fallback_reply(ctx)
     assert reply.proposed_budget == reply.proposed_budget.quantize(Decimal("0.01"))

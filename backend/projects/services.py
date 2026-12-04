@@ -10,12 +10,12 @@ from companies.models import Company
 from contracts.models import ContractStatus
 from employees.models import Employee, EmployeeAvailability, Specialization
 from finances.models import Transaction, TransactionType
-from simulation.repositories import record_financial_transaction
 from notifications.models import Notification, NotificationType
 from simulation.calendar import current_game_day, get_clock
 from simulation.deadlines import deadline_result, penalty_for_overdue_days
 from simulation.progression import company_level
 from simulation.quality import AcceptanceStatus, accept_project
+from simulation.repositories import record_financial_transaction
 
 from .models import Assignment, Project, ProjectStatus, ProjectTask, TaskStatus
 

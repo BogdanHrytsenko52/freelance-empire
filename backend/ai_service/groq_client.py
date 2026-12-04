@@ -1,18 +1,15 @@
-
 import json
 import logging
 import math
 import re
 import time
-
 from dataclasses import dataclass
 from typing import Protocol
 from urllib import error, request
 
 from django.conf import settings
 
-from .prompts import NPC_SYSTEM_PROMPT, CONTRACT_SYSTEM_PROMPT
-
+from .prompts import CONTRACT_SYSTEM_PROMPT, NPC_SYSTEM_PROMPT
 
 logger = logging.getLogger(__name__)
 
@@ -142,9 +139,7 @@ def get_response_format(system: str, model: str) -> dict:
 
 
 def safe_error_identifier(value) -> str:
-    if isinstance(value, str) and re.fullmatch(
-        r"[a-zA-Z0-9_.-]{1,80}", value
-    ):
+    if isinstance(value, str) and re.fullmatch(r"[a-zA-Z0-9_.-]{1,80}", value):
         return value
 
     return "unknown"
@@ -165,9 +160,7 @@ def read_error_details(exc: error.HTTPError) -> dict:
         return {
             "code": safe_error_identifier(details.get("code")),
             "type": safe_error_identifier(details.get("type")),
-            "has_failed_generation": bool(
-                details.get("failed_generation")
-            ),
+            "has_failed_generation": bool(details.get("failed_generation")),
         }
 
     except (ValueError, TypeError, AttributeError, OSError):
@@ -204,22 +197,14 @@ class GroqClient:
 
     def complete(self, *, system: str, user: str, history=None) -> str:
         if not settings.GROQ_ENABLED or not settings.GROQ_API_KEY:
-            raise AiUnavailableError(
-                "AI provider is disabled or not configured."
-            )
+            raise AiUnavailableError("AI provider is disabled or not configured.")
 
         model = settings.GROQ_MODEL
         max_attempts = settings.GROQ_MAX_RETRIES + 1
         timeout = settings.GROQ_TIMEOUT_SECONDS
 
-        if (
-            max_attempts < 1
-            or timeout <= 0
-            or settings.GROQ_MAX_OUTPUT_TOKENS < 1
-        ):
-            raise AiUnavailableError(
-                "Invalid AI provider configuration."
-            )
+        if max_attempts < 1 or timeout <= 0 or settings.GROQ_MAX_OUTPUT_TOKENS < 1:
+            raise AiUnavailableError("Invalid AI provider configuration.")
 
         messages = [{"role": "system", "content": system}]
 
@@ -240,15 +225,19 @@ class GroqClient:
             else:
                 continue
 
-            messages.append({
-                "role": api_role,
-                "content": content,
-            })
+            messages.append(
+                {
+                    "role": api_role,
+                    "content": content,
+                }
+            )
 
-        messages.append({
-            "role": "user",
-            "content": user,
-        })
+        messages.append(
+            {
+                "role": "user",
+                "content": user,
+            }
+        )
 
         response_format = get_response_format(system, model)
 
@@ -279,7 +268,7 @@ class GroqClient:
         last_error = None
 
         for attempt in range(max_attempts):
-            delay = min(MAX_RETRY_DELAY, 0.5 * (2 ** attempt))
+            delay = min(MAX_RETRY_DELAY, 0.5 * (2**attempt))
 
             try:
                 raw = transport.send(payload, headers, timeout)
@@ -293,9 +282,7 @@ class GroqClient:
                 message = choice["message"]
 
                 if message.get("refusal"):
-                    raise AiUnavailableError(
-                        "AI provider refused the request."
-                    )
+                    raise AiUnavailableError("AI provider refused the request.")
 
                 content = message.get("content")
 
@@ -308,9 +295,7 @@ class GroqClient:
                     parsed = json.loads(content)
 
                     if not isinstance(parsed, dict):
-                        raise ValueError(
-                            "AI response is not a JSON object."
-                        )
+                        raise ValueError("AI response is not a JSON object.")
 
                 logger.debug(
                     "Groq request successful | Attempt: %s/%s | Model: %s",
@@ -342,32 +327,18 @@ class GroqClient:
                     attempt + 1,
                     max_attempts,
                     response_headers.get("Retry-After", "unknown"),
-                    response_headers.get(
-                        "x-ratelimit-remaining-requests", "unknown"
-                    ),
-                    response_headers.get(
-                        "x-ratelimit-remaining-tokens", "unknown"
-                    ),
-                    response_headers.get(
-                        "x-ratelimit-reset-requests", "unknown"
-                    ),
-                    response_headers.get(
-                        "x-ratelimit-reset-tokens", "unknown"
-                    ),
+                    response_headers.get("x-ratelimit-remaining-requests", "unknown"),
+                    response_headers.get("x-ratelimit-remaining-tokens", "unknown"),
+                    response_headers.get("x-ratelimit-reset-requests", "unknown"),
+                    response_headers.get("x-ratelimit-reset-tokens", "unknown"),
                 )
 
-                generation_failure = (
-                    exc.code == 400
-                    and (
-                        error_code in RETRYABLE_GENERATION_CODES
-                        or details.get("has_failed_generation", False)
-                    )
+                generation_failure = exc.code == 400 and (
+                    error_code in RETRYABLE_GENERATION_CODES
+                    or details.get("has_failed_generation", False)
                 )
 
-                retryable = (
-                    exc.code in RETRYABLE_HTTP_CODES
-                    or generation_failure
-                )
+                retryable = exc.code in RETRYABLE_HTTP_CODES or generation_failure
 
                 if not retryable:
                     raise AiUnavailableError(
@@ -421,6 +392,4 @@ class GroqClient:
             max_attempts,
         )
 
-        raise AiUnavailableError(
-            "AI provider is unavailable."
-        ) from last_error
+        raise AiUnavailableError("AI provider is unavailable.") from last_error

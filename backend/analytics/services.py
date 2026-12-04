@@ -59,7 +59,9 @@ def build_company_analytics(
         status__in=[LoanStatus.ACTIVE, LoanStatus.OVERDUE],
     )
     total_debt = sum((loan.remaining_balance for loan in active_loans), Decimal("0.00"))
-    daily_debt_service = sum((loan.daily_payment for loan in active_loans), Decimal("0.00"))
+    daily_debt_service = sum(
+        (loan.daily_payment for loan in active_loans), Decimal("0.00")
+    )
 
     estimated_daily_revenue = (
         Decimal("600.00")

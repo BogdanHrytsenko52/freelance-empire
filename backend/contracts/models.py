@@ -46,6 +46,11 @@ class Contract(models.Model):
     deadline = models.PositiveIntegerField(
         validators=[MinValueValidator(1)],
     )
+    duration_days = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1)],
+    )
 
     requirements = models.TextField(blank=True, default="")
 

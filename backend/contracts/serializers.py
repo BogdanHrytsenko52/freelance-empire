@@ -22,6 +22,7 @@ class ContractSerializer(serializers.ModelSerializer):
             "budget",
             "difficulty",
             "deadline",
+            "duration_days",
             "requirements",
             "status",
             "negotiations_count",

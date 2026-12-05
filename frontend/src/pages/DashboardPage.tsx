@@ -45,6 +45,7 @@ export default function DashboardPage() {
   const unread = notifications.filter((n) => !n.is_read).slice(0, 5)
   const inDebt = Number(company.balance) < 0
   const today = game?.game_day ?? 1
+  const personalDay = game?.company_game_day ?? today
 
   async function markRead(id: number) {
     try {
@@ -57,7 +58,7 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={company.name} subtitle={today !== undefined ? `Ігровий день ${today}` : 'Огляд компанії'} />
+      <PageHeader title={company.name} subtitle={`Ігровий день ${personalDay}`} />
 
       {inDebt && <Alert>Баланс від'ємний: поки є борг, наймати нових працівників не можна.</Alert>}
 
@@ -67,7 +68,7 @@ export default function DashboardPage() {
         <StatCard label="Рівень" value={company.level} hint={`Завершено контрактів: ${company.completed_contracts}`} />
         <StatCard label="Працівники" value={employees.length} />
         <StatCard label="Активні проєкти" value={active.length} />
-        <StatCard label="Ігровий день" value={today ?? '1'} />
+        <StatCard label="Ігровий день" value={personalDay} />
       </div>
 
       <Card>

@@ -28,6 +28,8 @@ from .repositories import ORMChatRepository
 from .validators import (
     NegotiationAction,
     NegotiationBounds,
+    NegotiationBoundsError,
+    NpcReply,
     parse_npc_reply,
     validate_message,
 )
@@ -269,7 +271,7 @@ class ContractChatView(APIView):
                 limit=settings.AI_MAX_HISTORY_MESSAGES,
             )
 
-            repo.append(
+            player_message = repo.append(
                 contract_id=str(pk),
                 player_id=str(request.user.pk),
                 role="player",
@@ -354,6 +356,40 @@ class ContractChatView(APIView):
             reply = fallback_reply(context)
             fallback = True
 
+        except NegotiationBoundsError as error:
+            logger.warning(
+                "Rejected out-of-bounds offer for contract %s: %s",
+                pk,
+                str(error),
+            )
+
+            current_budget = (
+                conversation.proposed_budget
+                if conversation.proposed_budget is not None
+                else contract.budget
+            )
+
+            current_deadline = (
+                conversation.proposed_deadline
+                if conversation.proposed_deadline is not None
+                else contract.deadline
+            )
+
+            reply = NpcReply(
+                message=(
+                    "На жаль, запропоновані умови нам не підходять. "
+                    f"Наша поточна пропозиція — "
+                    f"{current_budget:.2f} грн. "
+                    f"Термін виконання — {current_deadline} дн. "
+                    "Чи можемо продовжити переговори на цих умовах?"
+                ),
+                action=NegotiationAction.REJECT_OFFER,
+                proposed_budget=None,
+                proposed_deadline=None,
+            )
+
+            fallback = False
+
         except ValueError as error:
             logger.warning(
                 "AI response validation failed for contract %s: %s",
@@ -396,6 +432,10 @@ class ContractChatView(APIView):
             last = repo.messages().last()
             last.is_fallback = fallback
             last.save(update_fields=["is_fallback"])
+
+            if fallback:
+                player_message.is_fallback = True
+                player_message.save(update_fields=["is_fallback"])
 
             # Only validated AI offers may change the proposal.
             # Fallback responses must preserve existing terms.
@@ -487,6 +527,8 @@ class NegotiatedAcceptView(APIView):
                 if conversation.proposed_deadline is not None:
                     contract.deadline = conversation.proposed_deadline
                     changed_fields.append("deadline")
+                    contract.duration_days = conversation.proposed_deadline
+                    changed_fields.append("duration_days")
 
                 if changed_fields:
                     contract.save(update_fields=changed_fields)

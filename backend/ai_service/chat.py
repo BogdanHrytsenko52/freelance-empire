@@ -82,9 +82,8 @@ class NegotiationService:
             content=message,
         )
         try:
-            raw = self.client.complete(
-                system=NPC_SYSTEM_PROMPT,
-                user=npc_prompt(
+            prompt = (
+                npc_prompt(
                     name=context.name,
                     company=context.company,
                     personality=context.personality,
@@ -95,7 +94,11 @@ class NegotiationService:
                 + f"\nMinimum deadline: {context.bounds.minimum_deadline}"
                 + f"\nMaximum deadline: {context.bounds.maximum_deadline}"
                 + "\nPlayer message: "
-                + message,
+                + message
+            )
+            raw = self.client.complete(
+                system=NPC_SYSTEM_PROMPT,
+                user=prompt,
                 history=history,
             )
             reply = parse_npc_reply(raw, bounds=context.bounds)

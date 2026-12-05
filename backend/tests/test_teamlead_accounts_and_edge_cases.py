@@ -166,6 +166,7 @@ def test_rework_rolls_back_and_simulation_finishes_second_submission(company):
         assigned_at=clock.started_at - timedelta(hours=1)
     )
 
+    # Simulation processes rework project and lifts quality from WorkContribution evidence.
     engine = SimulationEngine(EmpireGameDataAdapter())
     assert engine.process_pending_days(now=now).processed_days == 3
 

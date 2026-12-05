@@ -146,6 +146,52 @@ def test_seed_idempotent_and_event_cap(company):
     assert company.events.count() == 2
 
 
+def test_seed_updates_event_text_without_changing_history_or_effects(company):
+    call_command("seed_event_templates")
+    template = EventTemplate.objects.get(code="client_referral")
+    choice = template.choices.get(code="accept")
+    template_id, choice_id = template.pk, choice.pk
+    effects_before = list(choice.effects.values_list("effect_type", "value"))
+    event = CompanyEvent.objects.create(
+        company=company,
+        template=template,
+        event_key="history-seed-regression",
+        started_day=1,
+        expires_day=2,
+        status="resolved",
+        chosen_option=choice,
+        applied_effects=[{"effect_type": "reputation", "value": "3"}],
+    )
+    event_id = event.pk
+    template.title = "Client referral"
+    template.description = "Client referral"
+    template.save(update_fields=["title", "description"])
+    choice.text = "Accept"
+    choice.save(update_fields=["text"])
+    call_command("seed_event_templates")
+    template.refresh_from_db()
+    choice.refresh_from_db()
+    event.refresh_from_db()
+    assert template.title == "Рекомендація від клієнта"
+    assert choice.text == "Прийняти"
+    assert (template.pk, choice.pk, event.pk) == (template_id, choice_id, event_id)
+    assert event.template_id == template.pk
+    assert event.chosen_option_id == choice.pk
+    assert event.applied_effects == [{"effect_type": "reputation", "value": "3"}]
+    assert list(choice.effects.values_list("effect_type", "value")) == effects_before
+    counts = (
+        EventTemplate.objects.count(),
+        EventChoice.objects.count(),
+        EventEffect.objects.count(),
+    )
+    call_command("seed_event_templates")
+    assert counts == (
+        EventTemplate.objects.count(),
+        EventChoice.objects.count(),
+        EventEffect.objects.count(),
+    )
+
+
 @pytest.mark.parametrize(
     "ids,priorities",
     [(["a", "a"], None), (["a", "b"], None), (["a"], {"a": Decimal("-1")})],

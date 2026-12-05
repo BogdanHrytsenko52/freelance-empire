@@ -20,12 +20,23 @@ class ORMChatRepository:
         return [
             {"role": m.sender, "content": m.content}
             for m in reversed(
-                list(self.messages().order_by("-created_at", "-pk")[:limit])
+                list(
+                    self.messages()
+                    .filter(is_fallback=False)
+                    .order_by("-created_at", "-pk")[:limit]
+                )
             )
         ]
 
     def negotiation_count(self, **kwargs):
-        return self.messages().filter(sender="player").count()
+        return (
+            self.messages()
+            .filter(
+                sender="player",
+                is_fallback=False,
+            )
+            .count()
+        )
 
     def request_count(self, *, player_id):
         return ChatMessage.objects.filter(
@@ -36,6 +47,12 @@ class ORMChatRepository:
 
     def append(self, *, contract_id, player_id, role, content):
         message = ChatMessage.objects.create(
-            contract_id=self.conversation.contract_id, sender=role, content=content
+            contract_id=self.conversation.contract_id,
+            sender=role,
+            content=content,
         )
-        MessageScope.objects.create(message=message, conversation=self.conversation)
+        MessageScope.objects.create(
+            message=message,
+            conversation=self.conversation,
+        )
+        return message

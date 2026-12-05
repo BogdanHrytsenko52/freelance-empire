@@ -68,6 +68,9 @@ async function submit() {
 
   const p = project.data
   const today = game.data?.game_day
+  const dayOffset = today !== undefined
+    ? today - (game.data?.company_game_day ?? today)
+    : 0
   const allDone = p.tasks.length > 0 && p.tasks.every((t) => t.status === 'done')
   const active = isActiveProject(p)
   const overdue = active && today !== undefined && p.deadline < today
@@ -96,7 +99,7 @@ async function submit() {
           <p className="mt-1 text-2xl font-semibold">{formatFixed2(progressValue)}%</p>
           <div className="mt-2"><ProgressBar value={progressValue} label="Загальний прогрес проєкту" /></div>
         </Card>
-        <StatCard label="Дедлайн" value={`День ${p.deadline}`} hint={active ? describeDeadline(p.deadline, today) : undefined} tone={overdue ? 'danger' : 'default'} />
+        <StatCard label="Дедлайн" value={`День ${p.deadline - dayOffset}`} hint={active ? describeDeadline(p.deadline, today) : undefined} tone={overdue ? 'danger' : 'default'} />
         <StatCard label="Якість" value={`${formatFixed2(p.quality)}/100`} />
         <StatCard label="Бюджет" value={formatMoney(p.contract.budget)} />
       </div>

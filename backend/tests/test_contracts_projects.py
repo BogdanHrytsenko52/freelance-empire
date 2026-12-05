@@ -192,6 +192,78 @@ def test_accept_contract_fails_when_company_level_too_low(auth_client, company):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("company_level", "difficulty", "expected_status"),
+    [
+        (1, 1, status.HTTP_201_CREATED),
+        (1, 2, status.HTTP_201_CREATED),
+        (1, 3, status.HTTP_400_BAD_REQUEST),
+        (2, 3, status.HTTP_201_CREATED),
+        (2, 4, status.HTTP_400_BAD_REQUEST),
+        (3, 4, status.HTTP_201_CREATED),
+        (3, 5, status.HTTP_400_BAD_REQUEST),
+        (4, 5, status.HTTP_201_CREATED),
+        (5, 5, status.HTTP_201_CREATED),
+    ],
+)
+def test_contract_difficulty_gate_matches_company_level(
+    auth_client, company, company_level, difficulty, expected_status
+):
+    company.level = company_level
+    company.save(update_fields=["level"])
+    contract = _make_contract(difficulty=difficulty)
+
+    response = auth_client.post(f"/api/contracts/{contract.id}/accept/")
+
+    assert response.status_code == expected_status
+
+
+@pytest.mark.django_db
+def test_contract_errors_distinguish_level_and_active_project_limit(
+    auth_client, company
+):
+    company.level = 1
+    company.save(update_fields=["level"])
+
+    too_difficult = _make_contract(difficulty=3)
+    level_error = auth_client.post(f"/api/contracts/{too_difficult.id}/accept/")
+
+    assert level_error.status_code == status.HTTP_400_BAD_REQUEST
+
+    level_message = (
+        level_error.data["detail"]
+        if isinstance(level_error.data, dict)
+        else level_error.data[0]
+    )
+    assert level_message == "Рівень компанії занизький для цього контракту."
+
+    for _ in range(2):
+        allowed = _make_contract(difficulty=1)
+        accepted = auth_client.post(f"/api/contracts/{allowed.id}/accept/")
+        assert accepted.status_code == status.HTTP_201_CREATED
+
+    limited = _make_contract(difficulty=1)
+    limit_error = auth_client.post(f"/api/contracts/{limited.id}/accept/")
+
+    assert limit_error.status_code == status.HTTP_400_BAD_REQUEST
+
+    limit_message = (
+        limit_error.data["detail"]
+        if isinstance(limit_error.data, dict)
+        else limit_error.data[0]
+    )
+    assert limit_message == "Досягнуто ліміту активних проєктів."
+
+    assert (
+        Project.objects.filter(company=company, status=ProjectStatus.ACTIVE).count()
+        == 2
+    )
+
+    limited.refresh_from_db()
+    assert limited.status == ContractStatus.AVAILABLE
+
+
+@pytest.mark.django_db
 def test_accept_already_accepted_contract_fails(
     auth_client,
     other_auth_client,

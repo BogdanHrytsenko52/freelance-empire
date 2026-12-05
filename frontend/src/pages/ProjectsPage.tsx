@@ -16,7 +16,12 @@ const STATUS_TONE: Record<string, Tone> = { active: 'primary', rework: 'warning'
 export default function ProjectsPage() {
   const projects = useResource(getProjects, { interval: 15000 })
   const game = useResource(() => getGameState().catch(() => null), { interval: 30000 })
+
   const today = game.data?.game_day
+
+  const dayOffset = today !== undefined
+  ? today - (game.data?.company_game_day ?? today)
+  : 0
 
   if (projects.loading && !projects.data) return <Loading />
   if (!projects.data) return <ErrorState message={projects.error || 'Не вдалося завантажити проєкти'} onRetry={() => void projects.reload()} />
@@ -39,7 +44,7 @@ export default function ProjectsPage() {
           <dt className="text-muted">Дедлайн</dt>
           {/* Для завершених проєктів залишок часу не показуємо: лише день дедлайну. */}
           <dd className={isActiveProject(p) && today !== undefined && p.deadline < today ? 'text-danger' : ''}>
-            {isActiveProject(p) ? describeDeadline(p.deadline, today) : `день ${p.deadline}`}
+            {isActiveProject(p) ? describeDeadline(p.deadline, today) : `день ${p.deadline - dayOffset}`}
           </dd>
           <dt className="text-muted">Якість</dt><dd>{formatFixed2(p.quality)}/100</dd>
           <dt className="text-muted">Бюджет</dt><dd>{formatMoney(p.contract.budget)}</dd>

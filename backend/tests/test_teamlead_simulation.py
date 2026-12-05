@@ -7,7 +7,12 @@ from django.utils import timezone
 
 from companies.models import Company
 from finances.models import Transaction
-from simulation.calendar import current_game_day, get_clock, pending_game_days
+from simulation.calendar import (
+    company_game_day,
+    current_game_day,
+    get_clock,
+    pending_game_days,
+)
 from simulation.engine import SimulationEngine
 from simulation.models import GameClock, GameDayRun
 from simulation.services import SimulationIntegrationBlockedError
@@ -118,6 +123,21 @@ def test_game_state_uses_global_clock(auth_client):
     assert response.data["last_processed_day"] == 0
     clock.refresh_from_db()
     assert clock.last_processed_day == 0
+
+
+def test_game_state_exposes_company_day_without_resetting_global_clock(
+    auth_client, company
+):
+    now = timezone.now()
+    clock = get_clock(now=now - timedelta(hours=34))
+    company.created_at = now
+    company.save(update_fields=["created_at"])
+
+    response = auth_client.get("/api/game/state/")
+
+    assert response.data["game_day"] == 35
+    assert response.data["company_game_day"] == 1
+    assert company_game_day(clock, company, now=now) == 1
 
 
 @pytest.mark.parametrize("hours", [-2, 0, 1, 5])

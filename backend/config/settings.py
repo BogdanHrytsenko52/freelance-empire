@@ -110,7 +110,7 @@ AI_MAX_MESSAGE_LENGTH = _env_positive_int("AI_MAX_MESSAGE_LENGTH", 1000)
 AI_MAX_HISTORY_MESSAGES = _env_positive_int("AI_MAX_HISTORY_MESSAGES", 20)
 AI_REQUESTS_PER_MINUTE = _env_positive_int("AI_REQUESTS_PER_MINUTE", 5)
 AI_MAX_NEGOTIATION_MESSAGES = _env_positive_int("AI_MAX_NEGOTIATION_MESSAGES", 10)
-AI_AVAILABLE_CONTRACT_LIMIT = _env_positive_int("AI_AVAILABLE_CONTRACT_LIMIT", 20)
+AI_AVAILABLE_CONTRACT_LIMIT = _env_positive_int("AI_AVAILABLE_CONTRACT_LIMIT", 50)
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
@@ -126,7 +126,8 @@ MIDDLEWARE = [
 # Allow local frontend development servers without allowing arbitrary origins.
 CORS_ALLOWED_ORIGINS = _env_list(
     "CORS_ALLOWED_ORIGINS",
-    "http://localhost:5173,http://127.0.0.1:5173",
+    "http://localhost:5173,http://127.0.0.1:5173,"
+    "http://localhost:5180,http://127.0.0.1:5180",
 )
 CORS_ALLOW_CREDENTIALS = True
 
@@ -220,6 +221,7 @@ SPECTACULAR_SETTINGS: Final = {
     "DESCRIPTION": "REST API браузерного симулятора фріланс-компанії Freelance Empire.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "REDOC_DIST": "https://cdn.jsdelivr.net/npm/redoc@2.5.0",
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "SpecializationEnum": "employees.models.Specialization",

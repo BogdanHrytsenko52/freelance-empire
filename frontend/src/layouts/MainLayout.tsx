@@ -22,7 +22,7 @@ export default function MainLayout() {
   const [open, setOpen] = useState(false)
   const { logout } = useAuth()
   const game = useResource(getGameState, { interval: 4000, refreshOnDayChange: false })
-  const day = game.data?.game_day ?? 1
+  const day = game.data?.company_game_day ?? game.data?.game_day ?? 1
   const prevDayRef = useRef<number | null>(null)
 
   useEffect(() => {

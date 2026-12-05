@@ -217,25 +217,28 @@ def accept_contract(*, company: Company, contract_id: int) -> Project:
         company=locked_company,
         status__in=[ProjectStatus.ACTIVE, ProjectStatus.REWORK],
     ).count()
-    required_level = max(1, min(5, contract.difficulty))
+    required_level = max(1, min(5, contract.difficulty - 1))
 
+    if locked_company.level < required_level:
+        raise ValidationError("Рівень компанії занизький для цього контракту.")
     if not can_accept_contract(
         level=locked_company.level,
         active_projects=active_projects_count,
         required_level=required_level,
     ):
-        raise ValidationError(
-            "Рівень компанії занизький для цього контракту або досягнуто ліміту активних проєктів."
-        )
+        raise ValidationError("Досягнуто ліміту активних проєктів.")
 
     game_day = current_game_day(get_clock())
-    final_deadline_day = game_day + contract.deadline
+    final_deadline_day = game_day + (contract.duration_days or contract.deadline)
+    contract.duration_days = contract.duration_days or contract.deadline
 
     contract.company = locked_company
     contract.status = ContractStatus.ACCEPTED
     contract.accepted_at = timezone.now()
     contract.deadline = final_deadline_day
-    contract.save(update_fields=["company", "status", "accepted_at", "deadline"])
+    contract.save(
+        update_fields=["company", "status", "accepted_at", "deadline", "duration_days"]
+    )
 
     project = Project.objects.create(
         company=locked_company,

@@ -35,7 +35,7 @@ TEMPLATES = (
     EventTemplate(
         "client_referral",
         EventCategory.POSITIVE,
-        "Client referral",
+        "Рекомендація від клієнта",
         2,
         3,
         _choices(("accept", (("reputation", 3),)), ("decline", (("reputation", 0),))),
@@ -43,7 +43,7 @@ TEMPLATES = (
     EventTemplate(
         "team_motivation",
         EventCategory.POSITIVE,
-        "Team motivation",
+        "Мотивація команди",
         2,
         3,
         _choices(
@@ -54,7 +54,7 @@ TEMPLATES = (
     EventTemplate(
         "unexpected_reward",
         EventCategory.POSITIVE,
-        "Unexpected reward",
+        "Несподівана винагорода",
         1,
         2,
         _choices(
@@ -64,7 +64,7 @@ TEMPLATES = (
     EventTemplate(
         "employee_illness",
         EventCategory.NEGATIVE,
-        "Employee illness",
+        "Хвороба працівника",
         3,
         3,
         _choices(
@@ -76,7 +76,7 @@ TEMPLATES = (
     EventTemplate(
         "equipment_failure",
         EventCategory.NEGATIVE,
-        "Equipment failure",
+        "Поломка обладнання",
         2,
         2,
         _choices(
@@ -87,7 +87,7 @@ TEMPLATES = (
     EventTemplate(
         "critical_bug",
         EventCategory.NEGATIVE,
-        "Critical bug",
+        "Критична помилка",
         2,
         2,
         _choices(("fix", (("task_progress", -1),)), ("defer", (("reputation", -2),))),
@@ -95,7 +95,7 @@ TEMPLATES = (
     EventTemplate(
         "burnout",
         EventCategory.NEGATIVE,
-        "Burnout",
+        "Вигорання",
         3,
         2,
         _choices(
@@ -106,7 +106,7 @@ TEMPLATES = (
     EventTemplate(
         "training",
         EventCategory.NEUTRAL,
-        "Training offer",
+        "Пропозиція навчання",
         2,
         2,
         _choices(
@@ -116,7 +116,7 @@ TEMPLATES = (
     EventTemplate(
         "scope_change",
         EventCategory.NEUTRAL,
-        "Scope change",
+        "Зміна вимог проєкту",
         2,
         2,
         _choices(
@@ -126,7 +126,7 @@ TEMPLATES = (
     EventTemplate(
         "marketing",
         EventCategory.NEUTRAL,
-        "Marketing campaign",
+        "Маркетингова кампанія",
         2,
         2,
         _choices(

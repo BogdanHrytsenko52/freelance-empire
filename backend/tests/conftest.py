@@ -88,6 +88,7 @@ def other_company(other_user) -> Company:
         level=1,
     )
 
+
 @pytest.fixture(autouse=True)
 def isolate_test_cache(settings):
     settings.CACHES = {

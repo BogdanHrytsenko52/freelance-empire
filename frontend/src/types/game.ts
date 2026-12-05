@@ -197,6 +197,7 @@ export interface FinanceSummary {
 
 export interface GameState {
   game_day: number
+  company_game_day?: number
   last_processed_day?: number
   next_tick_at?: string
 }

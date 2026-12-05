@@ -15,11 +15,11 @@ class LevelRule:
 
 
 LEVELS = (
-    LevelRule(1, "Freelancer", 0, 0, Decimal("0"), 1),
-    LevelRule(2, "Small Team", 3, 10, Decimal("30000"), 2),
-    LevelRule(3, "Studio", 10, 30, Decimal("150000"), 3),
-    LevelRule(4, "Agency", 25, 60, Decimal("500000"), 5),
-    LevelRule(5, "Enterprise", 50, 85, Decimal("1500000"), 8),
+    LevelRule(1, "Freelancer", 0, 0, Decimal("0"), 2),
+    LevelRule(2, "Small Team", 3, 10, Decimal("30000"), 3),
+    LevelRule(3, "Studio", 10, 30, Decimal("150000"), 4),
+    LevelRule(4, "Agency", 25, 60, Decimal("500000"), 6),
+    LevelRule(5, "Enterprise", 50, 85, Decimal("1500000"), 9),
 )
 
 

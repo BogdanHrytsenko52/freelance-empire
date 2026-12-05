@@ -26,6 +26,7 @@ RETRYABLE_GENERATION_CODES = {
     "json_validate_failed",
     "json_validation_failed",
     "invalid_json",
+    "tool_use_failed",
 }
 
 MAX_RETRY_DELAY = 2.0
@@ -337,6 +338,17 @@ class GroqClient:
                     error_code in RETRYABLE_GENERATION_CODES
                     or details.get("has_failed_generation", False)
                 )
+
+                if (
+                    generation_failure
+                    and system.startswith(NPC_SYSTEM_PROMPT)
+                    and response_format["type"] == "json_schema"
+                ):
+                    response_format = {"type": "json_object"}
+                    payload_data["response_format"] = response_format
+                    payload = json.dumps(payload_data, ensure_ascii=False).encode(
+                        "utf-8"
+                    )
 
                 retryable = exc.code in RETRYABLE_HTTP_CODES or generation_failure
 
